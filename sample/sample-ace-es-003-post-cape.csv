@@ -1,0 +1,37 @@
+﻿ACE Reports - ES-003 Entry Summary Line Tariff Details (sample, fictional data)
+Report run: 01/15/2027 (post-CAPE snapshot)
+
+Entry Summary Number,Importer Number,Entry Type Code,Entry Date,Liquidation Date,Liquidation Status,HTS Number - Full,HTS Long Description,Line Tariff Duty Amount,Line Tariff Goods Value Amount,Control Status,Entry Summary Status,Protest Status
+HPN-1000101-1,47-281936400,01,11/15/2026,,Not Liquidated,8471.30.0100,Portable automatic data processing machines,0,"48,200.00",CBP,Accepted,
+HPN-1000102-9,47-281936400,01,01/29/2026,11/25/2026,Liquidated,9403.60.8081,"Wooden furniture, other",0.00,"22,000.00",CBP,Accepted,
+HPN-1000102-9,47-281936400,01,01/29/2026,11/25/2026,Liquidated,9903.88.03,Section 301 China,"5,500.00",0,CBP,Accepted,
+HPN-1000103-7,47-281936400,01,12/10/2025,10/06/2026,Liquidated,6110.20.2079,Cotton sweaters,"3,650.00","22,100.00",CBP,Accepted,
+HPN-1000104-5,47-281936400,01,12/09/2025,10/05/2026,Liquidated,8517.62.0090,Machines for reception/transmission of data,0.00,"61,400.00",CBP,Accepted,
+HPN-1000104-5,47-281936400,01,12/09/2025,10/05/2026,Liquidated,9903.01.25,IEEPA reciprocal tariff,"9,210.00",0,CBP,Accepted,
+KLB-2000205-2,47-281936401,01,10/01/2025,07/28/2026,Liquidated,3926.90.9985,Other articles of plastics,"1,180.00","22,300.00",CBP,Accepted,
+KLB-2000205-2,47-281936401,01,10/01/2025,07/28/2026,Liquidated,9903.01.25,IEEPA reciprocal tariff,"3,345.00",0,CBP,Accepted,
+KLB-2000206-0,47-281936401,01,09/01/2025,06/28/2026,Liquidated,7323.93.0080,Stainless steel household articles,420.00,"21,000.00",CBP,Accepted,
+KLB-2000206-0,47-281936401,01,09/01/2025,06/28/2026,Liquidated,9903.01.25,IEEPA reciprocal tariff,"3,150.00",0,CBP,Accepted,
+KLB-2000207-8,47-281936401,01,08/31/2025,06/27/2026,Liquidated,9503.00.0090,"Toys, other",0.00,"15,600.00",CBP,Accepted,
+KLB-2000207-8,47-281936401,01,08/31/2025,06/27/2026,Liquidated,9903.01.25,IEEPA reciprocal tariff,"2,340.00",0,CBP,Accepted,
+HPN-1000108-6,47-281936400,01,02/28/2026,12/05/2026,Liquidated,4202.92.3131,Travel bags with outer surface of textile - IEEPA duty free,0.00,"9,800.00",CBP,Accepted,
+HPN-1000108-6,47-281936400,01,02/28/2026,12/05/2026,Liquidated,9903.88.03,Section 301 China,735.00,0,CBP,Accepted,
+HPN-1000109-4,47-281936400,09,10/31/2025,10/26/2026,Liquidated,9903.01.25,IEEPA reciprocal tariff,"1,020.00",0,CBP,Accepted,
+HPN-1000110-2,47-281936400,01,01/09/2026,11/10/2026,Liquidated,6403.99.6075,Leather footwear,"2,040.00","24,000.00",CBP,Accepted,Open
+HPN-1000110-2,47-281936400,01,01/09/2026,11/10/2026,Liquidated,9903.01.25,IEEPA reciprocal tariff,"3,600.00",0,CBP,Accepted,Open
+HPN-1000111-0,47-281936400,01,06/08/2026,,Extended,8544.42.9090,Insulated electric conductors with connectors,0.00,"18,400.00",CBP,Accepted,
+HPN-1000111-0,47-281936400,01,06/08/2026,,Extended,9903.02.01,IEEPA tariff,"1,840.00",0,CBP,Accepted,
+HPN-1000112-8,83-5510277,01,11/30/2026,,Not Liquidated,8708.29.5060,Parts and accessories of motor vehicle bodies,625.00,"25,000.00",CBP,Accepted,
+HPN-1000112-8,83-5510277,01,11/30/2026,,Not Liquidated,9903.01.25,IEEPA reciprocal tariff,"3,750.00","25,000.00",CBP,Accepted,
+HPN-1000113-6,47-281936400,01,10/26/2026,,Not Liquidated,6109.10.0012,Cotton T-shirts,"3,300.00","20,000.00",Trade,Accepted,
+HPN-1000113-6,47-281936400,01,10/26/2026,,Not Liquidated,9903.01.25,IEEPA reciprocal tariff,"3,000.00",0,Trade,Accepted,
+KLB-2000214-4,47-281936400,01,02/28/2026,12/15/2026,Reliquidated,9018.90.7580,Electro-medical instruments,0.00,"33,000.00",CBP,Accepted,
+KLB-2000214-4,47-281936400,01,02/28/2026,12/15/2026,Reliquidated,9903.03.01,Section 122 tariff,"3,300.00",0,CBP,Accepted,
+HPN-1000115-1,47-281936400,01,02/18/2026,11/30/2026,Liquidated,3924.10.4000,Tableware and kitchenware of plastics,"1,040.00","16,000.00",CBP,Accepted,
+HPN-1000115-1,47-281936400,01,02/18/2026,11/30/2026,Liquidated,9903.01.25,IEEPA reciprocal tariff,0.00,0,CBP,Accepted,
+HPN-100011,47-281936400,01,08/27/2026,,Not Liquidated,9401.61.4011,Upholstered seats with wooden frames,0.00,"12,000.00",CBP,Accepted,
+HPN-100011,47-281936400,01,08/27/2026,,Not Liquidated,9903.01.25,IEEPA reciprocal tariff,"1,800.00",0,CBP,Accepted,
+HPN-1000117-7,47-281936400,21,07/28/2026,,Not Liquidated,2204.21.5060,Wine of fresh grapes,480.00,"14,000.00",CBP,Accepted,
+HPN-1000117-7,47-281936400,21,07/28/2026,,Not Liquidated,9903.01.25,IEEPA reciprocal tariff,"2,100.00",0,CBP,Accepted,
+HPN-1000119-3,47-281936400,01,12/10/2026,,,8528.72.6400,Color television reception apparatus,780.00,"19,500.00",CBP,Accepted,
+HPN-1000119-3,47-281936400,01,12/10/2026,,,9903.02.01,IEEPA tariff,"1,950.00",0,CBP,Accepted,

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://maplineops-tariff-auditor.pages.dev/sitemap.xml

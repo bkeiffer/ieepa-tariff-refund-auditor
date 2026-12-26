@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IEEPA &amp; CAPE Tariff Refund CSV Auditor — Free ES-003 Checker | Mapline Ops</title>
+  <meta name="description" content="Free in-browser auditor for CBP ACE ES-003 CSV exports: separate IEEPA duty lines (9903.01 / 9903.02) from Section 122 and Section 301 lines, triage each entry against the 80-day CAPE and 180-day protest windows, and decode CAPE error messages. Your EINs and entry data never leave your browser.">
+  <link rel="canonical" href="https://maplineops-tariff-auditor.pages.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://maplineops-tariff-auditor.pages.dev/">
+  <meta property="og:title" content="IEEPA &amp; CAPE Tariff Refund CSV Auditor — Mapline Ops">
+  <meta property="og:description" content="Audit an ACE ES-003 CSV locally: IEEPA duty lines, 80-day CAPE and 180-day protest windows, CAPE error-message decoder. 100% in your browser.">
+  <meta name="theme-color" content="#14213D">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%2314213D'/%3E%3Cpath d='M6 5h12v14H6z' fill='none' stroke='%23F4EFE6' stroke-width='1.6'/%3E%3Cpath d='M8.5 9h7M8.5 12h7M8.5 15h4' stroke='%23C9A227' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+
+    :root {
+      --paper: #F4EFE6; --paper-deep: #E9E1D2; --surface: #FFFDF8;
+      --ink: #14213D; --ink-2: #3B4660; --ink-3: #56607A;
+      --rule: #D9CFBE; --rule-strong: #BFB39E; --control-border: #7C7462;
+      --navy: #14213D; --navy-2: #1F3057; --brass: #8A6A12; --brass-deep: #6E5310; --brass-soft: #F3E7C1;
+      --crossed: #8E2F2A; --crossed-tint: #F8E5E1; --crossed-border: #E2ADA6;
+      --ok: #1F5E45; --ok-tint: #E1EFE8; --ok-border: #A6CDBB;
+      --amber: #7A4E00; --amber-tint: #FBF1DC; --amber-border: #E5C88A;
+      --nomad: #4A5168; --nomad-tint: #E6E4DE;
+      --focus: #8A6A12;
+      --shadow: 0 1px 0 rgba(20,33,61,.05), 0 14px 30px -20px rgba(20,33,61,.45);
+      --font-ui: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    a { color: var(--brass-deep); text-underline-offset: 2px; }
+    a:hover { color: var(--brass); }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+    .skip-link { position: absolute; left: -9999px; top: 8px; background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 6px; z-index: 100; }
+    .skip-link:focus { left: 12px; }
+    .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .wrap { width: min(1400px, 100% - 32px); margin-inline: auto; }
+    h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.005em; }
+    h2 { font-size: clamp(26px, 3vw, 36px); margin: 0 0 6px; line-height: 1.1; }
+    h3 { font-size: 20px; margin: 0 0 8px; }
+    .num, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    p { margin: 0 0 12px; }
+
+    .site-header { background: var(--navy); color: #F4EFE6; border-bottom: 3px solid #C9A227; }
+    .site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+    .brand-mark { width: 36px; height: 36px; flex: none; }
+    .brand-name { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: #C5CCDC; display: block; }
+    .brand-tool { font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 1.15; display: block; }
+    .header-nav { display: flex; gap: 2px; flex-wrap: wrap; }
+    .header-nav a { color: #F4EFE6; text-decoration: none; font-size: 14.5px; font-weight: 600; padding: 8px 10px; border-radius: 6px; }
+    .header-nav a:hover { background: rgba(244,239,230,.12); color: #fff; }
+    .header-nav a.nav-pro { background: #C9A227; color: #14213D; }
+
+    .hero { position: relative; padding: 46px 0 32px; border-bottom: 1px solid var(--rule); background:
+      linear-gradient(rgba(20,33,61,.045) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(90deg, rgba(20,33,61,.045) 1px, transparent 1px) 0 0 / 28px 28px, var(--paper); }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--brass-deep); font-weight: 600; margin: 0 0 12px; }
+    .eyebrow::before { content: ""; width: 30px; height: 1px; background: var(--brass); }
+    h1 { font-size: clamp(34px, 4.6vw, 56px); line-height: 1.03; margin: 0 0 18px; font-weight: 500; }
+    h1 em { font-style: italic; color: var(--brass-deep); }
+    .lede { font-size: 18.5px; color: var(--ink-2); margin: 0 0 22px; max-width: 60ch; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .hero-points { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14.5px; color: var(--ink-2); font-weight: 600; }
+    .hero-points li { display: flex; align-items: center; gap: 8px; }
+    .hero-points li::before { content: ""; width: 14px; height: 1px; background: var(--brass); flex: none; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 700; font-size: 15px; padding: 10px 18px; border-radius: 8px; border: 1.5px solid var(--navy); background: var(--surface); color: var(--navy); cursor: pointer; text-decoration: none; min-height: 44px; }
+    .btn:hover { background: var(--paper-deep); color: var(--navy); }
+    .btn-primary { background: var(--navy); color: #F4EFE6; }
+    .btn-primary:hover { background: var(--navy-2); color: #fff; }
+    .btn-brass { background: #C9A227; border-color: #8A6A12; color: #14213D; }
+    .btn-brass:hover { background: #D9B33A; color: #14213D; }
+    .btn-small { padding: 6px 12px; font-size: 14px; min-height: 38px; }
+    .btn[disabled], .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+    .btn-link { background: none; border: 0; color: var(--brass-deep); text-decoration: underline; cursor: pointer; font: inherit; font-weight: 600; padding: 4px; min-height: 32px; }
+
+    /* Survey plate (hero map) */
+    .plate { background: var(--surface); border: 1px solid var(--rule-strong); box-shadow: var(--shadow); }
+    .plate-head { background: var(--navy); color: #F4EFE6; padding: 10px 16px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; flex-wrap: wrap; }
+    .plate-head b { font-family: var(--font-display); font-size: 16px; letter-spacing: 0; text-transform: none; font-weight: 600; }
+    .plate-body { padding: 14px 16px 12px; }
+    .plate-foot { border-top: 1px dashed var(--rule-strong); padding: 8px 16px; font-size: 12.5px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    .tilemap { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+    .tile { aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 4px; font-family: var(--font-mono); font-weight: 600; font-size: clamp(9px, 1.05vw, 13px); line-height: 1; border: 1.5px solid transparent; position: relative; padding: 0; min-width: 0; }
+    button.tile { cursor: pointer; }
+    .tile .tp { font-size: .78em; font-weight: 500; margin-top: 2px; }
+    .tile.st-none { background: #EFEAE0; color: #4A5168; border-color: #CFC6B5; border-style: dashed; }
+    .tile.st-empty { background: #F1ECE2; color: #56607A; border-color: #D9CFBE; }
+    .tile.st-monitoring { background: #DCEBE3; color: #174A36; border-color: #8FBCA7; }
+    .tile.st-approaching { background: #F6E2B3; color: #5E3C00; border-color: #C9A24E; }
+    .tile.st-crossed { background: #8E2F2A; color: #FFF6F4; border-color: #6E221E; }
+    .tile.st-nomad { background: repeating-linear-gradient(45deg, #E3E1DB 0 4px, #D4D2CB 4px 8px); color: #2F3548; border-color: #8C8F9C; }
+    .tile.is-active { outline: 3px solid var(--brass); outline-offset: 1px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; padding: 0; margin: 12px 0 0; font-size: 13px; color: var(--ink-2); }
+    .legend li { display: flex; align-items: center; gap: 6px; }
+    .sw { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid; display: inline-block; flex: none; }
+    .sw.st-crossed { background: #8E2F2A; border-color: #6E221E; }
+    .sw.st-approaching { background: #F6E2B3; border-color: #C9A24E; }
+    .sw.st-monitoring { background: #DCEBE3; border-color: #8FBCA7; }
+    .sw.st-nomad { background: repeating-linear-gradient(45deg, #E3E1DB 0 3px, #D4D2CB 3px 6px); border-color: #8C8F9C; }
+    .sw.st-empty { background: #F1ECE2; border-color: #CFC6B5; }
+
+    section.block { padding: 40px 0; border-bottom: 1px solid var(--rule); }
+    .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .sec-head p { color: var(--ink-2); margin: 0; max-width: 70ch; }
+    .step-no { font-family: var(--font-mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--brass-deep); font-weight: 600; }
+
+    .card { background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 10px; box-shadow: var(--shadow); min-width: 0; }
+    .card-body { padding: 18px 20px; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+    .drop { border: 2px dashed var(--control-border); border-radius: 10px; padding: 22px 18px; text-align: center; background: #FBF7EE; }
+    .drop.drag { background: var(--brass-soft); border-color: var(--brass); }
+    .drop p { margin: 6px 0; color: var(--ink-2); }
+    .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+    .file-label { display: inline-flex; }
+    .file-input:focus-visible + .file-label { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .src-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
+    .src-list li { display: flex; justify-content: space-between; gap: 10px; align-items: center; border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; background: var(--surface); flex-wrap: wrap; }
+    .src-list .nm { font-weight: 700; overflow-wrap: anywhere; }
+    .src-list .meta { font-size: 13.5px; color: var(--ink-3); }
+
+    label, .lbl { font-weight: 600; font-size: 14.5px; }
+    input[type="text"], input[type="date"], input[type="search"], select { font: inherit; color: var(--ink); background: #fff; border: 1.5px solid var(--control-border); border-radius: 7px; padding: 8px 10px; min-height: 42px; max-width: 100%; width: 100%; min-width: 0; }
+    .field { display: grid; gap: 5px; margin-bottom: 14px; }
+    .hint { font-size: 13.5px; color: var(--ink-3); }
+    fieldset { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+    legend { font-weight: 700; font-size: 15px; padding: 0; margin-bottom: 8px; }
+    .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .seg label { position: relative; display: flex; flex-direction: column; gap: 2px; border: 1.5px solid var(--control-border); border-radius: 8px; padding: 10px 12px; cursor: pointer; background: #fff; font-weight: 700; }
+    .seg label small { font-weight: 500; color: var(--ink-3); font-family: var(--font-mono); font-size: 12px; }
+    .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .seg label:has(input:checked) { background: var(--navy); color: #F4EFE6; border-color: var(--navy); }
+    .seg label:has(input:checked) small { color: #D7DCE8; }
+    .seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-weight: 600; }
+    .check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--navy); flex: none; }
+
+    .mapper { margin-top: 16px; border: 1px solid var(--amber-border); background: var(--amber-tint); border-radius: 10px; padding: 16px; }
+    .mapper-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; }
+    .preview-scroll { overflow: auto; max-width: 100%; margin-top: 12px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+    table.preview { border-collapse: collapse; font-size: 13px; width: 100%; }
+    table.preview th, table.preview td { padding: 5px 8px; border-bottom: 1px solid var(--rule); text-align: left; white-space: nowrap; }
+    table.preview th { background: var(--paper-deep); font-size: 12px; }
+
+    .notice { border-left: 4px solid var(--brass); background: #FBF7EE; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 14.5px; color: var(--ink-2); margin: 12px 0 0; }
+    .notice.warn { border-left-color: var(--amber); background: var(--amber-tint); color: #4A3206; }
+    .notice.err { border-left-color: var(--crossed); background: var(--crossed-tint); color: #5E1F1B; }
+
+    .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi { background: var(--surface); border: 1px solid var(--rule-strong); border-top: 4px solid var(--navy); border-radius: 8px; padding: 12px 14px; }
+    .kpi .k { font-size: 13px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+    .kpi .v { font-family: var(--font-mono); font-size: 28px; font-weight: 600; line-height: 1.15; }
+    .kpi .s { font-size: 13px; color: var(--ink-3); }
+    .kpi.k-crossed { border-top-color: var(--crossed); } .kpi.k-crossed .v { color: var(--crossed); }
+    .kpi.k-approaching { border-top-color: #C9A24E; } .kpi.k-approaching .v { color: var(--amber); }
+    .kpi.k-monitoring { border-top-color: var(--ok); } .kpi.k-monitoring .v { color: var(--ok); }
+
+    .results-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 22px; }
+    .detail { min-height: 120px; }
+    .detail dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 8px 0 0; font-size: 14.5px; }
+    .detail dt { color: var(--ink-3); font-weight: 600; }
+    .detail dd { margin: 0; }
+
+    .toolbar { display: flex; gap: 10px 16px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px; }
+    .toolbar .field { margin: 0; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { font: inherit; font-size: 14px; font-weight: 600; border: 1.5px solid var(--control-border); background: #fff; color: var(--ink); border-radius: 999px; padding: 6px 13px; cursor: pointer; min-height: 38px; }
+    .chip[aria-pressed="true"] { background: var(--navy); color: #F4EFE6; border-color: var(--navy); }
+
+    .table-scroll { overflow-x: auto; max-width: 100%; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--surface); }
+    table.states { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+    table.states th, table.states td { padding: 10px 10px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: middle; }
+    table.states thead th { background: var(--navy); color: #F4EFE6; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; position: sticky; top: 0; }
+    table.states td.n, table.states th.n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    table.states tbody tr:hover { background: #FBF7EE; }
+    .st-name { font-weight: 700; }
+    .st-code { font-family: var(--font-mono); color: var(--ink-3); font-size: 12.5px; margin-left: 6px; }
+    .st-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
+    .rule-txt { font-size: 13px; color: var(--ink-2); display: block; }
+
+    .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1.5px solid; white-space: nowrap; }
+    .badge::before { font-family: var(--font-mono); }
+    .badge.b-crossed { background: var(--crossed-tint); color: #6E221E; border-color: var(--crossed-border); }
+    .badge.b-crossed::before { content: "▲"; }
+    .badge.b-approaching { background: var(--amber-tint); color: #5E3C00; border-color: var(--amber-border); }
+    .badge.b-approaching::before { content: "◆"; }
+    .badge.b-monitoring { background: var(--ok-tint); color: #174A36; border-color: var(--ok-border); }
+    .badge.b-monitoring::before { content: "●"; }
+    .badge.b-nomad { background: var(--nomad-tint); color: #2F3548; border-color: #A9ABB6; }
+    .badge.b-nomad::before { content: "—"; }
+    .badge.b-empty { background: #F1ECE2; color: #3B4660; border-color: #CFC6B5; }
+
+    .meter { position: relative; height: 12px; background: #E9E1D2; border-radius: 6px; min-width: 120px; overflow: hidden; border: 1px solid #CFC6B5; }
+    .meter > span { display: block; height: 100%; border-radius: 6px 0 0 6px; }
+    .meter.m-crossed > span { background: #8E2F2A; }
+    .meter.m-approaching > span { background: #C08A1E; }
+    .meter.m-monitoring > span { background: #2F7A5B; }
+    .meter .tick { position: absolute; top: 0; bottom: 0; left: 75%; width: 0; border-left: 2px dashed #14213D; opacity: .55; }
+    .prog-cell { display: grid; gap: 4px; min-width: 150px; }
+    .prog-cell .pl { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-2); }
+
+    .issues details { border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--surface); padding: 8px 14px; margin-top: 14px; }
+    .issues summary { cursor: pointer; font-weight: 700; }
+    .issues ul { margin: 8px 0; padding-left: 20px; font-size: 14px; }
+
+    .export-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; }
+    .export-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+    .ref-table td, .ref-table th { font-size: 14px; }
+    .pro { background: var(--navy); color: #F4EFE6; }
+    .pro h2, .pro h3 { color: #F4EFE6; }
+    .pro .step-no { color: #E2C46A; }
+    .pro p { color: #D7DCE8; }
+    .pro-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+    .pro ul.pack { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+    .pro ul.pack li { display: flex; gap: 12px; align-items: flex-start; }
+    .pro ul.pack li::before { content: ""; width: 10px; height: 10px; margin-top: 8px; background: #C9A227; transform: rotate(45deg); flex: none; }
+    .pro ul.pack b { color: #fff; }
+    .price-card { background: #F4EFE6; color: var(--ink); border-radius: 12px; padding: 22px; border: 3px solid #C9A227; }
+    .price-card .price { font-family: var(--font-display); font-size: 48px; line-height: 1; font-weight: 600; }
+    .price-card .price small { font-family: var(--font-ui); font-size: 15px; color: var(--ink-3); font-weight: 600; }
+    .price-card a.btn { width: 100%; margin-top: 12px; }
+    .price-card .step-no { color: var(--brass-deep); }
+    .price-card .hint { color: var(--ink-2); }
+    .faq details { border-bottom: 1px solid var(--rule-strong); padding: 10px 0; }
+    .faq summary { cursor: pointer; font-weight: 700; font-size: 16.5px; }
+
+    .site-footer { background: var(--navy); color: #D7DCE8; padding: 30px 0; font-size: 14px; }
+    .site-footer strong { color: #F4EFE6; }
+    .site-footer p { margin: 0 0 8px; }
+    .site-footer a { color: #E2C46A; }
+
+    .card, .card-body, .table-scroll, .wrap, .results-layout > *, .grid-2 > *, .export-grid > *, .pro-grid > * { min-width: 0; }
+
+    @media (max-width: 1040px) {
+      .hero-grid, .results-layout, .pro-grid, .export-grid { grid-template-columns: minmax(0, 1fr); }
+      .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .tile { font-size: clamp(10px, 1.8vw, 14px); }
+    }
+    @media (max-width: 720px) {
+      .wrap { width: min(1400px, 100% - 24px); }
+      .grid-2, .grid-3, .mapper-grid { grid-template-columns: minmax(0, 1fr); }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .seg { grid-template-columns: minmax(0, 1fr); }
+      .header-nav { width: 100%; }
+      section.block { padding: 30px 0; }
+      .tilemap { gap: 3px; }
+      .tile .tp { display: none; }
+      table.states, table.states thead, table.states tbody, table.states tr, table.states td { display: block; }
+      table.states thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+      table.states tr { border-bottom: 1px solid var(--rule-strong); padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; }
+      table.states td { border: 0; padding: 3px 0; text-align: left !important; }
+      table.states td::before { content: attr(data-label); display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); font-family: var(--font-ui); }
+      table.states td.c-state { grid-column: 1 / -1; }
+      table.states td.c-state::before, table.states td.c-prog::before { display: none; }
+      table.states td.c-prog { grid-column: 1 / -1; }
+      table.states td.c-status { grid-column: 1 / -1; }
+      .table-scroll { overflow-x: visible; }
+    }
+    .legend li[hidden] { display: none; }
+
+
+    /* ---- Tariff auditor identity: entry ledger + deadline ruler ---- */
+    input[type="number"] { font: inherit; color: var(--ink); background: #fff; border: 1.5px solid var(--control-border); border-radius: 7px; padding: 8px 10px; min-height: 42px; width: 100%; min-width: 0; }
+    .ledger { background: var(--surface); border: 1px solid var(--rule-strong); box-shadow: var(--shadow); position: relative; }
+    .ledger-head { background: var(--navy); color: #F4EFE6; padding: 10px 18px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; border-bottom: 3px double #C9A227; }
+    .ledger-head b { font-family: var(--font-display); font-size: 16px; letter-spacing: 0; text-transform: none; font-weight: 600; }
+    .ledger-body { padding: 16px 18px 6px; }
+    .ledger-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+    .ledger-total .lbl2 { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
+    .ledger-total .amt { font-family: var(--font-mono); font-weight: 600; font-size: clamp(24px, 3vw, 34px); letter-spacing: .02em; }
+    .ruler { position: relative; margin: 26px 4px 8px; height: 14px; border-radius: 7px; background: linear-gradient(90deg, #2F7A5B 0 30.8%, #C08A1E 30.8% 69.2%, #8E2F2A 69.2% 100%); border: 1px solid #CFC6B5; }
+    .ruler .mark { position: absolute; top: -8px; width: 2px; height: 30px; background: var(--navy); }
+    .ruler .mark span { position: absolute; top: 32px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); font-weight: 600; }
+    .ruler .mark.m0 span { left: 0; transform: none; }
+    .ruler .mark.mend span { left: auto; right: 0; transform: none; }
+    .ruler-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; padding: 30px 0 0; margin: 0; font-size: 13px; color: var(--ink-2); }
+    .ruler-legend li { display: flex; align-items: center; gap: 7px; }
+    .sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; flex: none; border: 1px solid rgba(20,33,61,.25); }
+    .ledger-rows { list-style: none; margin: 14px 0 0; padding: 0; display: grid; }
+    .ledger-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; padding: 7px 0; border-top: 1px dashed var(--rule-strong); font-size: 14.5px; }
+    .ledger-rows .n { font-family: var(--font-mono); font-weight: 600; }
+    .ledger-rows .c { font-family: var(--font-mono); color: var(--ink-3); font-size: 13px; }
+    .ledger-foot { margin: 6px 0 0; padding: 8px 18px 12px; border-top: 1px dashed var(--rule-strong); font-size: 12.5px; color: var(--ink-3); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; vertical-align: 0; }
+
+    .disclaimer-bar { background: #FBF1DC; border-bottom: 1px solid var(--amber-border); color: #4A3206; font-size: 14px; }
+    .disclaimer-bar .wrap { padding: 9px 0; }
+    .disclaimer-bar strong { color: #3A2704; }
+
+    .settings-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
+    .drop-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+
+    .badge.b-ok { background: var(--ok-tint); color: #174A36; border-color: var(--ok-border); }
+    .badge.b-ok::before { content: "●"; }
+    .badge.b-urgent { background: #E1EFE8; color: #174A36; border-color: #2F7A5B; }
+    .badge.b-urgent::before { content: "◆"; }
+    .badge.b-protest { background: var(--amber-tint); color: #5E3C00; border-color: var(--amber-border); }
+    .badge.b-protest::before { content: "▲"; }
+    .badge.b-expired { background: var(--crossed-tint); color: #6E221E; border-color: var(--crossed-border); }
+    .badge.b-expired::before { content: "■"; }
+    .badge.b-unknown { background: #EDEAF6; color: #3A2F66; border-color: #BDB4DC; }
+    .badge.b-unknown::before { content: "?"; }
+    .badge.b-none { background: var(--nomad-tint); color: #2F3548; border-color: #A9ABB6; }
+    .badge.b-none::before { content: "—"; }
+    .kpi.k-urgent { border-top-color: #2F7A5B; }
+    .kpi.k-protest { border-top-color: #C08A1E; } .kpi.k-protest .v { color: var(--amber); }
+    .kpi.k-expired { border-top-color: var(--crossed); } .kpi.k-expired .v { color: var(--crossed); }
+    .kpi.k-flag { border-top-color: #6B5AA6; }
+
+    .flag-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .flag { background: var(--surface); border: 1px solid var(--rule-strong); border-left: 6px solid var(--nomad); border-radius: 8px; padding: 12px 16px; }
+    .flag p { margin: 4px 0 0; color: var(--ink-2); }
+    .flag.sev-high { border-left-color: var(--crossed); }
+    .flag.sev-medium { border-left-color: #C08A1E; }
+    .flag.sev-low { border-left-color: #8C8F9C; }
+    .flag-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .flag-type { font-weight: 700; }
+    .flag-meta { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-3); }
+    .sev { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; padding: 2px 7px; border-radius: 4px; border: 1px solid; }
+    .sev-high .sev, .sev.sev-high { color: #6E221E; border-color: var(--crossed-border); background: var(--crossed-tint); }
+    .sev-medium .sev, .sev.sev-medium { color: #5E3C00; border-color: var(--amber-border); background: var(--amber-tint); }
+    .sev-low .sev, .sev.sev-low { color: #2F3548; border-color: #A9ABB6; background: var(--nomad-tint); }
+    .flag-empty { padding: 14px 16px; border: 1px dashed var(--rule-strong); border-radius: 8px; color: var(--ink-2); background: var(--surface); }
+    .entry-flags { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; font-size: 13px; color: var(--ink-2); }
+    .entry-flags li::before { content: "⚑ "; color: var(--amber); }
+    .mono-cell { font-family: var(--font-mono); white-space: nowrap; }
+
+    .decoder-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+    .decoder-list li { background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 8px; padding: 12px 16px; }
+    .decoder-list h3 { font-family: var(--font-mono); font-size: 15px; margin: 0 0 4px; letter-spacing: 0; }
+    .decoder-list p { margin: 2px 0; color: var(--ink-2); font-size: 14.5px; }
+    .decoder-list .src { font-size: 12.5px; color: var(--ink-3); font-family: var(--font-mono); }
+    .tag { display: inline-block; font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--rule-strong); margin-left: 6px; vertical-align: 1px; }
+    .tag.removed { color: #6E221E; border-color: var(--crossed-border); background: var(--crossed-tint); }
+    .tag.added { color: #174A36; border-color: var(--ok-border); background: var(--ok-tint); }
+    .checklist { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+    .checklist li { display: flex; gap: 10px; align-items: flex-start; }
+    .checklist input { width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--navy); flex: none; }
+    .checklist label { font-weight: 500; }
+    .checklist label b { font-weight: 700; }
+
+    .related { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(244,239,230,.2); }
+    .dl-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+    .dl-list li { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; background: #fff; }
+    [hidden] { display: none !important; }
+    .status-line { font-size: 14.5px; margin: 10px 0 0; }
+    @media (max-width: 1040px) { .drop-grid { grid-template-columns: minmax(0, 1fr); } .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) { .settings-grid { grid-template-columns: minmax(0, 1fr); } .ledger-rows li { grid-template-columns: minmax(0, 1fr) auto; } .ledger-rows .c { display: none; } .ruler .mark span { font-size: 10px; } }
+    @media print { .site-header, .hero-actions, .drop, .no-print, .header-nav { display: none !important; } body { background: #fff; } }
+
+    /* cycle 2 fixes */
+    .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .settings-grid input[type="date"] { min-width: 150px; }
+    .src-list { list-style: none; }
+    .src-list li::marker { content: ""; }
+    .ruler-m { display: none; }
+    @media (max-width: 560px) {
+      .ruler .mark span { display: none; }
+      .ruler { margin-bottom: 4px; }
+      .ruler-legend { padding-top: 8px; }
+    }
+    .chip { white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to auditor</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="#top" id="top">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="24" height="24" rx="4" fill="#F4EFE6"/><path d="M6 5h12v14H6z" fill="none" stroke="#14213D" stroke-width="1.6"/><path d="M8.5 9h7M8.5 12h7M8.5 15h4" stroke="#8A6A12" stroke-width="1.6"/></svg>
+        <span><span class="brand-name">Mapline Ops</span><span class="brand-tool">IEEPA &amp; CAPE Tariff Refund CSV Auditor</span></span>
+      </a>
+      <nav class="header-nav" aria-label="Page sections">
+        <a href="#data">ES-003 file</a>
+        <a href="#results">Triage</a>
+        <a href="#flags">Flags</a>
+        <a href="#decoder">Error decoder</a>
+        <a href="#diff">Pre/post diff</a>
+        <a href="#export">Export</a>
+        <a href="#pro" class="nav-pro">Pro Pack</a>
+      </nav>
+    </div>
+  <div class="disclaimer-bar" role="note">
+    <div class="wrap"><strong>Informational utility only.</strong> Not legal advice and not licensed customs broker advice. Not affiliated with U.S. CBP or the U.S. Court of International Trade. CBP charges $0 to file CAPE declarations.</div>
+  </div>
+  </header>
+
+  <main id="main">
+    <div class="hero">
+      <div class="wrap">
+        <div class="hero-grid">
+          <div>
+            <p class="eyebrow">Free · runs in your browser · ES-003 CSV pre-flight</p>
+            <h1>Know which entries are still <em>inside the window.</em></h1>
+            <p class="lede">Drop in your ACE ES-003 Entry Summary Line Tariff Details CSV. The auditor separates IEEPA duty lines (HTS 9903.01 and 9903.02) from Section 122 (9903.03) and Section 301 (9903.88) lines, places every entry on the liquidation timeline against the 80-day CAPE and 180-day protest windows, and flags entry-number, importer-number, entry-type, and protest issues before a CAPE declaration is prepared.</p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary" id="btn-sample-hero">Load the sample ES-003 file</button>
+              <a class="btn" href="#data">Upload my ES-003 CSV</a>
+            </div>
+            <ul class="hero-points">
+              <li>Your EINs, entry numbers, and duty amounts stay in this browser</li>
+              <li>Editable as-of date and 80 / 180-day cutoffs</li>
+              <li>CBP charges $0 to file CAPE declarations</li>
+            </ul>
+          </div>
+          <figure class="ledger" aria-labelledby="ledger-cap" style="margin:0">
+            <div class="ledger-head"><b>Liquidation timeline</b><span>Days after liquidation</span></div>
+            <div class="ledger-body">
+              <div class="ledger-total"><span class="lbl2">Sample file · IEEPA duty on entries</span><span class="amt" id="hero-amt">—</span></div>
+              <div class="ruler" aria-hidden="true">
+                <span class="mark m0" style="left:0"><span>Liquidation</span></span>
+                <span class="mark" style="left:30.8%"><span>Day 80 · CAPE</span></span>
+                <span class="mark mend" style="left:69.2%"><span>Day 180 · protest</span></span>
+              </div>
+              <ul class="ruler-legend" aria-hidden="true">
+                <li><span class="sw" style="background:#2F7A5B"></span>Within CAPE window</li>
+                <li><span class="sw" style="background:#C08A1E"></span>Protest window (81–180)</li>
+                <li><span class="sw" style="background:#8E2F2A"></span>Past day 180</li>
+              </ul>
+              <ul class="ledger-rows" id="hero-rows">
+                <li><span>Load the sample or your own file to see entries by window.</span><span></span><span></span></li>
+              </ul>
+            </div>
+            <figcaption class="ledger-foot" id="ledger-cap">Illustration uses the built-in sample once loaded. Windows are informational defaults and can be edited below.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <section class="block" id="data" aria-labelledby="data-h" style="padding:40px 0">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="step-no">Step 1 · File</p><h2 id="data-h">Load your ES-003 CSV</h2><p>Export ACE report ES-003 (Entry Summary Line Tariff Details) as CSV. Title rows above the column headings are skipped. Columns are matched by name; if a required column is not found you can map it yourself.</p></div></div>
+        <div class="drop-grid">
+          <div class="card"><div class="card-body">
+            <div class="drop" id="drop">
+              <p><strong>Drag your ES-003 CSV here</strong></p>
+              <p>or</p>
+              <input class="file-input" type="file" id="file-es" accept=".csv,text/csv,text/plain">
+              <label class="btn btn-primary file-label" for="file-es">Choose ES-003 CSV</label>
+              <p class="hint">Comma, semicolon, tab, and pipe delimiters are detected. Nothing is uploaded.</p>
+            </div>
+            <ul class="src-list" id="src-list" aria-label="Loaded files"></ul>
+            <div class="export-actions">
+              <button type="button" class="btn btn-small" id="btn-sample">Load sample ES-003</button>
+              <a class="btn btn-small" href="sample/sample-ace-es-003-pre-cape.csv" download>Download sample CSV</a>
+              <button type="button" class="btn btn-small" id="btn-clear" disabled>Clear</button>
+              <button type="button" class="btn btn-small" id="btn-remap" disabled>Review column mapping</button>
+            </div>
+            <p class="status-line" id="data-status" role="status" aria-live="polite">No file loaded yet.</p>
+            <div class="mapper" id="mapper" hidden>
+              <h3 id="mapper-h">Match your columns</h3>
+              <p class="hint">Pick the column in your file for each field. Entry summary number and HTS number are required.</p>
+              <div class="mapper-grid" id="mapper-grid"></div>
+              <div class="export-actions"><button type="button" class="btn btn-primary btn-small" id="btn-apply-map">Apply column mapping</button></div>
+            </div>
+          </div></div>
+          <div class="card"><div class="card-body">
+            <h3>Timeline settings</h3>
+            <div class="settings-grid">
+              <div class="field"><label for="as-of">As-of date</label><input type="date" id="as-of"><span class="hint">Days since liquidation are counted to this date.</span></div>
+              <div class="field"><label for="cape-days">CAPE window (days)</label><input type="number" id="cape-days" min="1" max="3650" step="1" value="80" inputmode="numeric"></div>
+              <div class="field"><label for="protest-days">Protest window (days)</label><input type="number" id="protest-days" min="1" max="3650" step="1" value="180" inputmode="numeric"></div>
+              <div class="field"><label for="ior-expected">Your importer number <span class="hint">(optional)</span></label><input type="text" id="ior-expected" maxlength="20" autocomplete="off" spellcheck="false" placeholder="12-3456789"><span class="hint">Compared with the importer numbers in the file.</span></div>
+            </div>
+            <p class="notice">Defaults follow CBP's CAPE guidance that Phase 1 covers certain unliquidated entries and certain entries no more than 80 days past liquidation, and the 180-day protest period counted from liquidation. Confirm the rules that apply to your entries with CBP guidance or a licensed customs broker.</p>
+          </div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="results" aria-labelledby="results-h" style="padding:40px 0" hidden>
+      <div class="wrap">
+        <div class="sec-head"><div><p class="step-no">Step 2 · Triage</p><h2 id="results-h">Entries by liquidation window</h2><p id="results-sub"></p></div></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="toolbar">
+          <div class="field"><label for="entry-search">Find an entry or importer number</label><input type="search" id="entry-search" autocomplete="off"></div>
+          <div class="chips" role="group" aria-label="Filter by window" id="bucket-chips"></div>
+        </div>
+        <div class="table-scroll" role="region" aria-label="Entry triage table" tabindex="0">
+          <table class="states" id="entry-table">
+            <caption class="visually-hidden">Entries with liquidation window, IEEPA duty, other Chapter 99 duty, and flags</caption>
+            <thead><tr><th scope="col">Entry</th><th scope="col">Importer no.</th><th scope="col">Liquidation</th><th scope="col" class="n">Days since</th><th scope="col">Window</th><th scope="col" class="n">IEEPA duty</th><th scope="col" class="n">Other Ch. 99 duty</th><th scope="col">Flags</th></tr></thead>
+            <tbody id="entry-body"></tbody>
+          </table>
+        </div>
+        <p class="status-line" id="table-status" role="status" aria-live="polite"></p>
+        <div class="issues" id="row-issues"></div>
+        <div class="card" style="margin-top:18px"><div class="card-body">
+          <h3>Duty by Chapter 99 group</h3>
+          <div class="table-scroll" role="region" aria-label="Duty by Chapter 99 group" tabindex="0">
+            <table class="states" id="group-table">
+              <thead><tr><th scope="col">Group</th><th scope="col">HTS prefix</th><th scope="col">Treated as</th><th scope="col" class="n">Duty in file</th></tr></thead>
+              <tbody id="group-body"></tbody>
+            </table>
+          </div>
+          <p class="hint" style="margin-top:8px">Amounts come from the line tariff duty column. If your export only has a line-level duty total that repeats on each tariff row, check the mapping before relying on totals.</p>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="block" id="flags" aria-labelledby="flags-h" style="padding:40px 0" hidden>
+      <div class="wrap">
+        <div class="sec-head"><div><p class="step-no">Step 3 · Checks</p><h2 id="flags-h">Pre-flight flags</h2><p>Items worth checking before preparing a CAPE declaration or comparing a broker's refund estimate.</p></div></div>
+        <ul class="flag-list" id="flag-list"></ul>
+        <div class="card" style="margin-top:18px" id="importer-card"><div class="card-body">
+          <h3>Importer numbers in this file</h3>
+          <div class="table-scroll" role="region" aria-label="Importer numbers" tabindex="0">
+            <table class="states" id="importer-table"><thead><tr><th scope="col">Importer number</th><th scope="col" class="n">Entries</th><th scope="col">Note</th></tr></thead><tbody id="importer-body"></tbody></table>
+          </div>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="block" id="decoder" aria-labelledby="decoder-h" style="padding:40px 0">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="step-no">Reference · CAPE messages</p><h2 id="decoder-h">CAPE error-message decoder</h2><p>Plain-English notes on the file and entry validation messages listed in CBP's CAPE Declarations and Error Definitions Quick Reference Guide (June 2026), updated for CSMS #70729566 (December 21, 2026).</p></div></div>
+        <div class="field" style="max-width:520px"><label for="decoder-search">Search messages</label><input type="search" id="decoder-search" placeholder="e.g. PSC, duty, protest" autocomplete="off"></div>
+        <p class="status-line" id="decoder-status" role="status" aria-live="polite"></p>
+        <ul class="decoder-list" id="decoder-list"></ul>
+
+        <div class="card" style="margin-top:22px"><div class="card-body">
+          <h3>Refund payout &amp; Form 4811 checklist</h3>
+          <p class="hint">A working checklist for confirming where a refund is paid. Informational only; confirm details in your ACE account or with your broker.</p>
+          <ul class="checklist" id="payout-checklist">
+            <li><input type="checkbox" id="ck1"><label for="ck1"><b>Importer of record.</b> Confirm the importer of record on each entry, since refunds follow the importer of record on the entry.</label></li>
+            <li><input type="checkbox" id="ck2"><label for="ck2"><b>Importer number format.</b> Compare importer numbers exactly as ACE prints them, including any suffix after the EIN, rather than typing them from memory.</label></li>
+            <li><input type="checkbox" id="ck3"><label for="ck3"><b>ACH refund enrollment.</b> Confirm ACH refund enrollment and bank details are on file in ACE for the importer.</label></li>
+            <li><input type="checkbox" id="ck4"><label for="ck4"><b>Form 4811 notify party.</b> Check whether a CBP Form 4811 special address notification is on file and who it names, so you know where refund notices and payments are directed.</label></li>
+            <li><input type="checkbox" id="ck5"><label for="ck5"><b>Multiple brokers.</b> If more than one broker filed your entries, list which entries each broker filed; a broker can generally only see and declare the entries it filed.</label></li>
+            <li><input type="checkbox" id="ck6"><label for="ck6"><b>Issued vs. received.</b> When a refund report shows a refund as issued or transmitted, match it against the bank deposit before treating it as received.</label></li>
+            <li><input type="checkbox" id="ck7"><label for="ck7"><b>Keep the pre-CAPE snapshot.</b> Save the ES-003 export from before filing, because IEEPA rows can change or disappear from later exports.</label></li>
+          </ul>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="block" id="diff" aria-labelledby="diff-h" style="padding:40px 0">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="step-no">Step 4 · Reconcile</p><h2 id="diff-h">Pre-CAPE vs. post-CAPE snapshot diff</h2><p>Compare the ES-003 export you saved before filing with a later export. The ledger highlights entries whose IEEPA HTS rows are no longer present, IEEPA duty changes, liquidation status changes, and entries that appear in only one file.</p></div></div>
+        <div class="grid-2">
+          <div class="card"><div class="card-body">
+            <h3>Snapshots</h3>
+            <div class="field"><label for="file-pre">Pre-CAPE ES-003 CSV</label><input type="file" id="file-pre" accept=".csv,text/csv,text/plain"><span class="hint" id="pre-hint">If you already loaded a file in Step 1, it is used as the pre-CAPE snapshot.</span></div>
+            <div class="field"><label for="file-post">Post-CAPE ES-003 CSV</label><input type="file" id="file-post" accept=".csv,text/csv,text/plain"></div>
+            <div class="export-actions">
+              <button type="button" class="btn btn-small" id="btn-sample-diff">Load sample pre/post pair</button>
+              <a class="btn btn-small" href="sample/sample-ace-es-003-post-cape.csv" download>Download post-CAPE sample</a>
+              <button type="button" class="btn btn-primary btn-small" id="btn-diff">Compare snapshots</button>
+            </div>
+            <p class="status-line" id="diff-status" role="status" aria-live="polite">No comparison yet.</p>
+          </div></div>
+          <div class="card"><div class="card-body">
+            <h3>Totals by importer number</h3>
+            <div class="table-scroll" role="region" aria-label="Diff totals by importer number" tabindex="0">
+              <table class="states" id="diff-groups"><thead><tr><th scope="col">Importer number</th><th scope="col" class="n">Entries</th><th scope="col" class="n">Pre-CAPE IEEPA</th><th scope="col" class="n">Post-CAPE IEEPA</th><th scope="col" class="n">IEEPA rows gone</th></tr></thead><tbody id="diff-groups-body"><tr><td colspan="5" class="empty-cell" style="text-align:center;color:var(--ink-3)">Compare two snapshots to see totals.</td></tr></tbody></table>
+            </div>
+          </div></div>
+        </div>
+        <div class="table-scroll" role="region" aria-label="Diff ledger" tabindex="0" style="margin-top:18px" id="diff-ledger-wrap" hidden>
+          <table class="states" id="diff-table">
+            <caption class="visually-hidden">Entry-level differences between the pre-CAPE and post-CAPE snapshots</caption>
+            <thead><tr><th scope="col">Entry</th><th scope="col">Importer no.</th><th scope="col" class="n">Pre IEEPA</th><th scope="col" class="n">Post IEEPA</th><th scope="col">Pre status</th><th scope="col">Post status</th><th scope="col">Changes</th></tr></thead>
+            <tbody id="diff-body"></tbody>
+          </table>
+        </div>
+        <div class="export-actions"><label class="check"><input type="checkbox" id="diff-changed-only" checked><span>Show only entries with changes</span></label><button type="button" class="btn btn-small" id="btn-diff-csv" disabled>Download diff ledger CSV</button></div>
+      </div>
+    </section>
+
+    <section class="block" id="export" aria-labelledby="export-h" style="padding:40px 0" hidden>
+      <div class="wrap">
+        <div class="sec-head"><div><p class="step-no">Step 5 · Export</p><h2 id="export-h">Download your triage</h2></div></div>
+        <div class="export-grid">
+          <div class="card"><div class="card-body">
+            <h3>Triage report</h3>
+            <p>One row per entry with the window, deadlines, IEEPA duty, other Chapter 99 duty, and flags. The CSV starts with the informational disclaimer.</p>
+            <label class="check"><input type="checkbox" id="review-ack"><span>I understand this is an informational utility, not legal or customs broker advice.</span></label>
+            <div class="export-actions">
+              <button type="button" class="btn btn-primary" id="btn-triage-csv" disabled>Download triage CSV</button>
+              <button type="button" class="btn" id="btn-print" disabled>Print / save summary PDF</button>
+            </div>
+          </div></div>
+          <div class="card"><div class="card-body">
+            <h3>CAPE declaration batch files</h3>
+            <p>Entry numbers for IEEPA entries that are unliquidated or within the CAPE window, with valid 11-character entry numbers, deduplicated and written one per row under an <span class="mono">Entry Number</span> header, split into files of up to 9,999 entries.</p>
+            <p class="notice warn">CAPE declarations are final once accepted, and only a person authorized to file for the importer may submit one. Review every entry number against ACE before uploading. Entries with high-severity flags are still listed; check them first.</p>
+            <div class="export-actions"><button type="button" class="btn" id="btn-cape" disabled>Prepare CAPE batch CSV</button></div>
+            <ul class="dl-list" id="cape-list"></ul>
+          </div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block pro" id="pro" aria-labelledby="pro-h" style="padding:48px 0">
+      <div class="wrap">
+        <div class="pro-grid">
+          <div>
+            <p class="step-no">Pro Pack · for finance teams and brokers reconciling refunds</p>
+            <h2 id="pro-h">IEEPA &amp; CAPE Tariff Refund Pro Pack</h2>
+            <p>Keep the refund project in a spreadsheet: entry-level windows, CAPE batch prep, liquidation-window tracking, and a broker reconciliation routine.</p>
+            <ul class="pack">
+              <li><span><b>IEEPA refund workbook</b> (.xlsx): entry register with live formulas for days since liquidation, window, CAPE and protest deadline dates, and IEEPA vs. other Chapter 99 duty totals.</span></li>
+              <li><span><b>CAPE batch prep templates</b> (.csv + .xlsx sheet): deduplicated entry-number lists split at 9,999 entries with format checks.</span></li>
+              <li><span><b>Liquidation-window tracker</b> with days-remaining countdowns and closing-soon flags.</span></li>
+              <li><span><b>Broker reconciliation SOP</b> and pre/post-CAPE diff ledger template, plus the payout and Form 4811 checklist.</span></li>
+              <li><span><b>README and quick-start guide</b> with disclaimers.</span></li>
+            </ul>
+          </div>
+          <div class="price-card">
+            <p class="step-no" style="margin-bottom:4px">One-time purchase</p>
+            <div class="price">$49 <small>one-time · instant download</small></div>
+            <a class="btn btn-brass" id="pro-cta" href="https://whop.com/checkout/ch_edWOPcvkiTjCQx3/" rel="noopener">Get the Pro Pack — $49</a>
+            <p class="hint" style="margin-top:10px">Informational templates only. Not legal or customs broker advice.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block faq" id="faq" aria-labelledby="faq-h" style="padding:40px 0">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="step-no">Questions</p><h2 id="faq-h">Common questions</h2></div></div>
+        <details><summary>Is my ES-003 file uploaded anywhere?</summary><p>No. The CSV is read and analyzed by JavaScript inside your browser. The page loads fonts from Google Fonts, and page views are counted with cookieless Cloudflare Web Analytics, but your file and results are never sent.</p></details>
+        <details><summary>Why do HTS-code and description filters give different totals?</summary><p>Some lines mention IEEPA in the description without carrying a 9903.01 or 9903.02 HTS number, and some Chapter 99 lines are Section 122 or Section 301 duties. The auditor totals each group separately and flags description-only mentions.</p></details>
+        <details><summary>Does this file a CAPE declaration?</summary><p>No. It prepares and checks lists. Filing happens in the ACE Portal by the importer or an authorized filer, and CBP charges $0 to file.</p></details>
+        <details><summary>What happens if I close the tab?</summary><p>Unsaved results are cleared. Download the triage CSV or print the summary to keep a copy.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <nav class="related no-print" aria-label="Mapline Ops links">
+        <a href="https://maplineops.pages.dev/">Mapline Ops Hub</a>
+        <a href="https://maplineops.pages.dev/privacy.html">Privacy</a>
+        <a href="https://maplineops.pages.dev/terms.html">Terms</a>
+        <a href="https://github.com/bkeiffer/ieepa-tariff-refund-auditor">Source on GitHub (MIT)</a>
+      </nav>
+      <p><strong>Private by design:</strong> Your ES-003 files, importer numbers, entry data, and results stay 100% in your browser; page views use cookieless Cloudflare Web Analytics and Google Fonts.</p>
+      <p><strong>Informational utility only — not legal advice and not licensed customs broker advice:</strong> This auditor organizes and checks the ES-003 data you load. It does not file, prepare, or submit CAPE declarations or protests, and it does not determine whether any entry qualifies for a refund. CBP charges $0 to file CAPE declarations. Windows, statuses, and error-message notes are summaries of public CBP guidance and can change; confirm against ACE and current CBP guidance, and consult a licensed customs broker or trade attorney about your entries.</p>
+      <p><strong>Independent:</strong> Mapline Ops is not affiliated with, endorsed by, or sponsored by U.S. Customs and Border Protection, the U.S. Court of International Trade, or any customs broker or software provider. Product names are trademarks of their respective owners.</p>
+      <p>© 2026 Mapline Ops · IEEPA &amp; CAPE Tariff Refund CSV Auditor · CAPE references reviewed December 25, 2026</p>
+    </div>
+  </footer>
+<script>
+(function () {
+  "use strict";
+  /* =====================================================================
+     IEEPA & CAPE Tariff Refund CSV Auditor — analysis engine
+     Informational utility only. Not legal advice, not licensed customs
+     broker advice. Not affiliated with U.S. CBP or the U.S. Court of
+     International Trade. All processing happens in this browser.
+     ===================================================================== */
+
+  var DISCLAIMER = "Informational utility only - not legal advice and not licensed customs broker advice. Not affiliated with U.S. CBP or the U.S. Court of International Trade. CBP charges $0 to file CAPE declarations. Verify every entry against ACE and current CBP guidance.";
+
+  /* ---------------- CSV parsing ---------------- */
+  function detectDelimiter(text) {
+    var lines = text.split(/\r?\n/).filter(function (l) { return l.trim(); }).slice(0, 40);
+    var best = ",", bestScore = -1;
+    [",", ";", "\t", "|"].forEach(function (d) {
+      var counts = lines.map(function (l) { return splitLine(l, d).length; });
+      var multi = counts.filter(function (c) { return c > 1; });
+      if (!multi.length) return;
+      var mode = multi.sort(function (a, b) { return a - b; })[Math.floor(multi.length / 2)];
+      var consistent = multi.filter(function (c) { return c === mode; }).length;
+      var score = consistent * mode;
+      if (score > bestScore) { bestScore = score; best = d; }
+    });
+    return best;
+  }
+  function splitLine(line, d) {
+    var out = [], cur = "", q = false;
+    for (var i = 0; i < line.length; i++) {
+      var c = line[i];
+      if (q) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+      else if (c === '"') q = true;
+      else if (c === d) { out.push(cur); cur = ""; }
+      else cur += c;
+    }
+    out.push(cur);
+    return out;
+  }
+  function parseCSV(text) {
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    text = text.replace(/^\uFEFF/, "");
+    var d = detectDelimiter(text);
+    var rows = [], row = [], cur = "", q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += c;
+      } else if (c === '"') q = true;
+      else if (c === d) { row.push(cur); cur = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(cur); rows.push(row); row = []; cur = "";
+      } else cur += c;
+    }
+    if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+    rows = rows.map(function (r) { return r.map(function (v) { return v.trim(); }); })
+               .filter(function (r) { return r.some(function (v) { return v !== ""; }); });
+    return { rows: rows, delimiter: d };
+  }
+
+  /* ---------------- Column mapping ---------------- */
+  var FIELDS = [
+    { key: "entry", label: "Entry summary number", required: true, pats: [/^entry summary number$/, /^entry number$/, /^entry no/, /^entry summary no/, /^entry$/] },
+    { key: "hts", label: "HTS number (full)", required: true, pats: [/^hts number full$/, /^hts number$/, /^htsus number$/, /^hts$/, /^tariff number$/, /^harmonized number$/] },
+    { key: "duty", label: "Line tariff duty amount", required: false, pats: [/^line tariff duty amount$/, /^tariff duty amount$/, /^duty amount$/, /^line duty amount$/] },
+    { key: "desc", label: "HTS description", required: false, pats: [/hts.*description/, /description/] },
+    { key: "liqDate", label: "Liquidation date", required: false, pats: [/^liquidation date$/, /^liquidation closure date$/, /liquidation.*date/, /^liquidated date$/] },
+    { key: "liqStatus", label: "Liquidation status", required: false, pats: [/^liquidation status$/, /liquidation.*status/] },
+    { key: "importer", label: "Importer number", required: false, pats: [/^importer number$/, /^importer of record number$/, /^ior number$/, /^importer no/, /^importer$/] },
+    { key: "entryType", label: "Entry type code", required: false, pats: [/^entry type code$/, /^entry type$/] },
+    { key: "entryDate", label: "Entry date", required: false, pats: [/^entry date$/] },
+    { key: "goodsValue", label: "Line tariff goods value", required: false, pats: [/^line tariff goods value amount$/, /^tariff goods value/] },
+    { key: "control", label: "Control status", required: false, pats: [/^control status$/] },
+    { key: "esStatus", label: "Entry summary status", required: false, pats: [/^entry summary status$/] },
+    { key: "protest", label: "Protest status", required: false, pats: [/^protest status$/, /^protest/] },
+    { key: "filer", label: "Filer / broker code", required: false, pats: [/^filer code$/, /^broker code$/, /^filer$/] }
+  ];
+  function normHeader(h) { return String(h || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+  function findHeaderRow(rows) {
+    var limit = Math.min(rows.length, 30), best = -1, bestScore = 0;
+    for (var i = 0; i < limit; i++) {
+      var cells = rows[i].map(normHeader), score = 0;
+      FIELDS.forEach(function (f) { if (cells.some(function (c) { return f.pats.some(function (p) { return p.test(c); }); })) score++; });
+      if (score > bestScore) { bestScore = score; best = i; }
+    }
+    return bestScore >= 2 ? best : -1;
+  }
+  function autoMap(headers) {
+    var map = {}, used = {};
+    var norm = headers.map(normHeader);
+    FIELDS.forEach(function (f) {
+      for (var p = 0; p < f.pats.length; p++) {
+        for (var c = 0; c < norm.length; c++) {
+          if (used[c]) continue;
+          if (f.pats[p].test(norm[c])) { map[f.key] = c; used[c] = true; return; }
+        }
+      }
+      map[f.key] = -1;
+    });
+    return map;
+  }
+
+  /* ---------------- Value helpers ---------------- */
+  function parseMoney(v) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).trim();
+    if (!s) return null;
+    var neg = /^\(.*\)$/.test(s) || /^-/.test(s) || /-$/.test(s);
+    s = s.replace(/[^0-9.]/g, "");
+    if (!s || s === ".") return null;
+    var n = parseFloat(s);
+    if (isNaN(n)) return null;
+    return neg ? -n : n;
+  }
+  function daysInMonth(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+  function mkDate(y, m, d) {
+    if (y < 1990 || y > 2100 || m < 1 || m > 12 || d < 1 || d > daysInMonth(y, m)) return null;
+    return Date.UTC(y, m - 1, d);
+  }
+  function parseDate(v) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).trim();
+    if (!s) return null;
+    var m;
+    if ((m = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[T ].*)?$/.exec(s))) return mkDate(+m[1], +m[2], +m[3]);
+    if ((m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})(?:[T ,].*)?$/.exec(s))) {
+      var y = +m[3]; if (y < 100) y += 2000;
+      return mkDate(y, +m[1], +m[2]);
+    }
+    if ((m = /^(\d{1,2})-([A-Za-z]{3})-(\d{2}|\d{4})$/.exec(s))) {
+      var mo = { jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12 }[m[2].toLowerCase()];
+      var yy = +m[3]; if (yy < 100) yy += 2000;
+      return mo ? mkDate(yy, mo, +m[1]) : null;
+    }
+    return null;
+  }
+  var DAY = 86400000;
+  function isoDate(t) { if (t === null || t === undefined) return ""; var d = new Date(t); return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0"); }
+  function addDays(t, n) { return t + n * DAY; }
+  function normEntry(v) { return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function fmtEntry(n) { return n.length === 11 ? n.slice(0, 3) + "-" + n.slice(3, 10) + "-" + n.slice(10) : n; }
+  function normHts(v) { return String(v || "").replace(/[^0-9]/g, ""); }
+  function fmtHts(h) { if (h.length === 10) return h.slice(0, 4) + "." + h.slice(4, 6) + "." + h.slice(6); if (h.length === 8) return h.slice(0, 4) + "." + h.slice(4, 6) + "." + h.slice(6); return h; }
+  function htsClass(h) {
+    if (/^990301/.test(h) || /^990302/.test(h)) return "ieepa";
+    if (/^990303/.test(h)) return "s122";
+    if (/^990388/.test(h)) return "s301";
+    if (/^99/.test(h)) return "ch99other";
+    return "commodity";
+  }
+  function normImporter(v) { return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function fmtImporter(v) {
+    var raw = String(v || "").trim().toUpperCase();
+    var n = normImporter(raw);
+    if (/^[0-9]{9}$/.test(n)) return n.slice(0, 2) + "-" + n.slice(2);
+    if (/^[0-9]{9}[A-Z0-9]{2}$/.test(n)) return n.slice(0, 2) + "-" + n.slice(2, 9) + "-" + n.slice(9);
+    return raw;
+  }
+  function importerBase(n) { var x = normImporter(n); return /^[0-9]{9}[A-Z0-9]{2}$/.test(x) ? x.slice(0, 9) : x; }
+
+  /* ---------------- Entry-level analysis ---------------- */
+  var BUCKETS = {
+    unliquidated: { label: "Unliquidated / CAPE eligible", short: "Unliquidated", tone: "ok" },
+    urgent: { label: "Liquidated, within CAPE window", short: "CAPE window", tone: "urgent" },
+    protest: { label: "Past CAPE window, within protest window", short: "Protest window", tone: "protest" },
+    expired: { label: "Past protest window, review", short: "Past protest window", tone: "expired" },
+    unknown: { label: "Liquidation date unclear", short: "Date unclear", tone: "unknown" },
+    noieepa: { label: "No IEEPA HTS line", short: "No IEEPA HTS", tone: "none" }
+  };
+  var DISALLOWED_TYPES = { "08": "Duty deferral (08)", "09": "Reconciliation (09)", "23": "Temporary importation under bond (23)", "47": "Drawback (47)", "21": "Warehouse (21)", "22": "Warehouse (22)" };
+
+  function analyze(parsed, headerIdx, map, opts) {
+    var rows = parsed.rows, headers = rows[headerIdx];
+    var asOf = opts.asOf, capeDays = opts.capeDays, protestDays = opts.protestDays;
+    var entries = {}, order = [], issues = [], seen = {}, dupRows = 0, lineCount = 0;
+    var totals = { ieepa: 0, s122: 0, s301: 0, ch99other: 0, commodity: 0, descIeepaOnly: 0 };
+    var get = function (r, k) { var i = map[k]; return i >= 0 && i < r.length ? r[i] : ""; };
+    for (var i = headerIdx + 1; i < rows.length; i++) {
+      var r = rows[i];
+      var rawEntry = get(r, "entry");
+      if (!rawEntry) { issues.push({ row: i + 1, text: "Row " + (i + 1) + " has no entry number and was skipped." }); continue; }
+      var key = normEntry(rawEntry);
+      var sig = r.join("\u0001");
+      if (seen[sig]) { dupRows++; issues.push({ row: i + 1, text: "Row " + (i + 1) + " duplicates an earlier row exactly (" + rawEntry + ") and was counted once." }); continue; }
+      seen[sig] = true;
+      lineCount++;
+      var e = entries[key];
+      if (!e) {
+        e = entries[key] = { key: key, raw: rawEntry, display: fmtEntry(key), lines: [], ieepa: 0, s122: 0, s301: 0, ch99other: 0, commodityDuty: 0,
+          ieepaLines: 0, ieepaZeroLines: 0, descIeepa: false, importers: {}, types: {}, liqDates: {}, liqStatuses: {}, controls: {}, esStatuses: {}, protests: {}, filers: {}, entryDates: {}, ch99Value: false, rows: [] };
+        order.push(key);
+      }
+      e.rows.push(i + 1);
+      var hts = normHts(get(r, "hts"));
+      var cls = htsClass(hts);
+      var duty = map.duty >= 0 ? parseMoney(get(r, "duty")) : null;
+      var desc = get(r, "desc");
+      e.lines.push({ row: i + 1, hts: hts, cls: cls, duty: duty, desc: desc });
+      if (cls === "ieepa") { e.ieepaLines++; e.ieepa += duty || 0; if (!duty) e.ieepaZeroLines++; }
+      else if (cls === "s122") e.s122 += duty || 0;
+      else if (cls === "s301") e.s301 += duty || 0;
+      else if (cls === "ch99other") e.ch99other += duty || 0;
+      else e.commodityDuty += duty || 0;
+      totals[cls] += duty || 0;
+      if (cls !== "ieepa" && /ieepa/i.test(desc)) { e.descIeepa = true; if (cls === "commodity") totals.descIeepaOnly += duty || 0; }
+      if (/^99/.test(hts) && map.goodsValue >= 0) { var gv = parseMoney(get(r, "goodsValue")); if (gv && gv > 0) e.ch99Value = true; }
+      [["importer", "importers"], ["entryType", "types"], ["liqStatus", "liqStatuses"], ["control", "controls"], ["esStatus", "esStatuses"], ["protest", "protests"], ["filer", "filers"]].forEach(function (p) {
+        if (map[p[0]] >= 0) { var v = get(r, p[0]); if (p[0] === "importer" && v) v = fmtImporter(v); if (v) e[p[1]][v] = true; }
+      });
+      if (map.liqDate >= 0) { var ld = get(r, "liqDate"); if (ld) { var t = parseDate(ld); e.liqDates[t === null ? "bad:" + ld : t] = true; } }
+      if (map.entryDate >= 0) { var ed = parseDate(get(r, "entryDate")); if (ed !== null) e.entryDates[ed] = true; }
+    }
+
+    var list = order.map(function (k) { return finalizeEntry(entries[k], asOf, capeDays, protestDays, map); });
+
+    // Importer-number consistency across the file
+    var impCount = {};
+    list.forEach(function (e) { e.importers.forEach(function (n) { impCount[n] = (impCount[n] || 0) + 1; }); });
+    var impKeys = Object.keys(impCount).sort(function (a, b) { return impCount[b] - impCount[a]; });
+    var primary = impKeys[0] || "";
+    var bases = {};
+    impKeys.forEach(function (n) { bases[importerBase(n)] = true; });
+    list.forEach(function (e) {
+      e.importerFlags = [];
+      e.importers.forEach(function (n) {
+        if (primary && n !== primary) {
+          var b1 = importerBase(n), b0 = importerBase(primary);
+          if (b1 === b0) e.importerFlags.push("Importer number " + n + " has a different suffix than the most common number in this file (" + primary + ").");
+          else e.importerFlags.push("Importer number " + n + " differs from the most common importer number in this file (" + primary + ").");
+        }
+        var nl = normImporter(n).length; if (nl !== 9 && nl !== 11) e.importerFlags.push("Importer number " + n + " is " + nl + " characters; EINs are usually 9 digits, sometimes with a 2-character suffix.");
+      });
+      if (e.importerFlags.length) e.flags.push({ sev: "medium", type: "Importer number check", text: e.importerFlags.join(" ") });
+    });
+
+    var summary = summarize(list, totals, capeDays, protestDays);
+    summary.lineCount = lineCount;
+    summary.duplicateRows = dupRows;
+    summary.importerNumbers = impKeys.map(function (n) { return { number: n, entries: impCount[n] }; });
+    summary.distinctImporterBases = Object.keys(bases).length;
+    return { entries: list, issues: issues, summary: summary, headers: headers, map: map, asOf: asOf, capeDays: capeDays, protestDays: protestDays };
+  }
+
+  function keys(o) { return Object.keys(o); }
+  function finalizeEntry(e, asOf, capeDays, protestDays, map) {
+    e.importers = keys(e.importers); e.types = keys(e.types); e.liqStatuses = keys(e.liqStatuses);
+    e.controls = keys(e.controls); e.esStatuses = keys(e.esStatuses); e.protests = keys(e.protests); e.filers = keys(e.filers);
+    var lds = keys(e.liqDates);
+    e.liqDateBad = lds.filter(function (x) { return /^bad:/.test(x); });
+    var good = lds.filter(function (x) { return !/^bad:/.test(x); }).map(Number).sort();
+    e.liqDate = good.length ? good[good.length - 1] : null;
+    e.liqDateConflict = good.length > 1;
+    var eds = keys(e.entryDates).map(Number).sort();
+    e.entryDate = eds.length ? eds[0] : null;
+    e.flags = [];
+    e.hasIeepa = e.ieepaLines > 0;
+    e.formatOk = /^[A-Z0-9]{11}$/.test(e.key);
+    if (!e.formatOk) e.flags.push({ sev: "high", type: "Entry number format", text: "Entry number " + e.raw + " is " + e.key.length + " characters after removing dashes; CAPE expects 11 letters or digits." });
+
+    var status = (e.liqStatuses.join(" ") || "").toLowerCase();
+    e.statusText = e.liqStatuses.join(", ");
+    var saysLiquidated = /reliquidat|re-liquidat|liquidated/.test(status) && !/not liquidated|unliquidated/.test(status);
+    var saysNotLiq = /not liquidated|unliquidated|pending|suspend|extend|under review/.test(status);
+    e.daysSince = null;
+    if (e.liqDate !== null && e.liqDate <= asOf && !saysNotLiq) {
+      e.daysSince = Math.round((asOf - e.liqDate) / DAY);
+    }
+    if (!e.hasIeepa) e.bucket = "noieepa";
+    else if (e.daysSince !== null) {
+      e.bucket = e.daysSince <= capeDays ? "urgent" : e.daysSince <= protestDays ? "protest" : "expired";
+    } else if (e.liqDate !== null && e.liqDate > asOf) {
+      e.bucket = "unliquidated"; e.scheduled = true;
+    } else if (saysLiquidated && e.liqDate === null) {
+      e.bucket = "unknown";
+    } else if (e.liqDate === null && !saysNotLiq && map.liqDate >= 0 && map.liqStatus < 0) {
+      e.bucket = "unliquidated"; e.assumedUnliquidated = true;
+    } else if (e.liqDate === null && map.liqDate < 0 && map.liqStatus < 0) {
+      e.bucket = "unknown";
+    } else e.bucket = "unliquidated";
+
+    if (e.hasIeepa) {
+      if (e.bucket === "urgent") {
+        e.capeDeadline = addDays(e.liqDate, capeDays);
+        e.daysLeftCape = Math.round((e.capeDeadline - asOf) / DAY);
+        if (e.daysLeftCape <= 14) e.flags.push({ sev: "high", type: "CAPE window closing", text: "Day " + e.daysSince + " after liquidation; " + e.daysLeftCape + " day(s) left before day " + capeDays + " (" + isoDate(e.capeDeadline) + ")." });
+      }
+      if (e.bucket === "protest" || e.bucket === "urgent") {
+        e.protestDeadline = addDays(e.liqDate, protestDays);
+        e.daysLeftProtest = Math.round((e.protestDeadline - asOf) / DAY);
+      }
+      if (e.bucket === "protest" && e.daysLeftProtest <= 30) e.flags.push({ sev: "high", type: "Protest window closing", text: "Day " + e.daysSince + " after liquidation; " + e.daysLeftProtest + " day(s) left before day " + protestDays + " (" + isoDate(e.protestDeadline) + ")." });
+      if (e.bucket === "expired") e.flags.push({ sev: "medium", type: "Past protest window", text: "Liquidated " + e.daysSince + " days before the as-of date, beyond day " + protestDays + ". Review with a licensed customs broker or trade attorney." });
+      if (e.bucket === "unknown") e.flags.push({ sev: "medium", type: "Liquidation date unclear", text: e.liqDateBad.length ? "Liquidation date \"" + e.liqDateBad[0].slice(4) + "\" could not be read." : (saysLiquidated ? "Status says liquidated but no liquidation date is present." : "No liquidation date or status column was mapped.") });
+      if (e.assumedUnliquidated) e.flags.push({ sev: "low", type: "Blank liquidation date", text: "No liquidation date; treated as unliquidated." });
+      if (e.liqDateConflict) e.flags.push({ sev: "low", type: "Multiple liquidation dates", text: "Rows for this entry show different liquidation dates; the latest was used." });
+      if (/suspend/.test(status)) e.flags.push({ sev: "medium", type: "Suspended liquidation", text: "Liquidation status is Suspended. CAPE lists \"pending liquidation or not liquidated and has suspension record\" among its entry validations." });
+      if (/extend/.test(status)) e.flags.push({ sev: "low", type: "Extended liquidation", text: "Liquidation status is Extended; the liquidation date may move." });
+      if (e.ieepaZeroLines && e.ieepa === 0) e.flags.push({ sev: "medium", type: "IEEPA line with $0 duty", text: "The entry has an IEEPA HTS line but no duty amount on it." });
+    } else if (e.descIeepa) {
+      e.flags.push({ sev: "medium", type: "IEEPA in description only", text: "No 9903.01/9903.02 HTS line, but a description mentions IEEPA. Filtering by description text and by HTS code can give different totals." });
+    }
+    e.types.forEach(function (t) {
+      var code = String(t).replace(/[^0-9]/g, "").padStart(2, "0");
+      if (DISALLOWED_TYPES[code]) e.flags.push({ sev: "high", type: "Entry type check", text: "Entry type " + DISALLOWED_TYPES[code] + " is listed among entry types CAPE does not allow." });
+    });
+    e.protests.forEach(function (p) { if (/open|suspend|pending/i.test(p) && !/^no/i.test(p)) e.flags.push({ sev: "high", type: "Protest on entry", text: "Protest status \"" + p + "\". CAPE does not take an entry on an open or suspended protest." }); });
+    e.controls.forEach(function (c) { if (/trade|filer/i.test(c)) e.flags.push({ sev: "medium", type: "Control status", text: "Control status \"" + c + "\". CAPE requires control status to be with CBP." }); });
+    e.esStatuses.forEach(function (s) { if (/cancel|reject/i.test(s)) e.flags.push({ sev: "high", type: "Entry summary status", text: "Entry summary status \"" + s + "\"." }); });
+    if (e.ch99Value) e.flags.push({ sev: "medium", type: "Value on Chapter 99 line", text: "A Chapter 99 line shows a goods value above $0. CAPE lists \"VALUE NOT ALLOWED ON HTS\" for this." });
+    e.nonIeepaCh99 = e.s122 + e.s301 + e.ch99other;
+    e.severity = e.flags.some(function (f) { return f.sev === "high"; }) ? "high" : e.flags.some(function (f) { return f.sev === "medium"; }) ? "medium" : e.flags.length ? "low" : "";
+    return e;
+  }
+
+  function summarize(list, totals, capeDays, protestDays) {
+    var s = { entries: list.length, ieepaEntries: 0, buckets: {}, bucketDuty: {}, ieepaDuty: 0, nonIeepaCh99: 0, flagged: 0, highFlags: 0 };
+    Object.keys(BUCKETS).forEach(function (b) { s.buckets[b] = 0; s.bucketDuty[b] = 0; });
+    list.forEach(function (e) {
+      s.buckets[e.bucket]++;
+      s.bucketDuty[e.bucket] += e.ieepa;
+      if (e.hasIeepa) { s.ieepaEntries++; s.ieepaDuty += e.ieepa; }
+      s.nonIeepaCh99 += e.nonIeepaCh99;
+      if (e.flags.length) s.flagged++;
+      s.highFlags += e.flags.filter(function (f) { return f.sev === "high"; }).length;
+    });
+    s.totals = totals;
+    return s;
+  }
+
+  /* ---------------- CAPE batch export ---------------- */
+  function capeCandidates(result) {
+    return result.entries.filter(function (e) { return e.hasIeepa && (e.bucket === "unliquidated" || e.bucket === "urgent") && e.formatOk; });
+  }
+  function capeBatches(result, size) {
+    size = Math.min(size || 9999, 9999);
+    var list = capeCandidates(result), out = [];
+    for (var i = 0; i < list.length; i += size) {
+      var chunk = list.slice(i, i + size);
+      out.push({ name: "cape-declaration-batch-" + String(out.length + 1).padStart(2, "0") + ".csv", count: chunk.length, csv: "Entry Number\r\n" + chunk.map(function (e) { return e.display; }).join("\r\n") + "\r\n" });
+    }
+    return out;
+  }
+
+  /* ---------------- Pre/Post diff ---------------- */
+  function diffSnapshots(pre, post) {
+    var pm = {}, qm = {};
+    pre.entries.forEach(function (e) { pm[e.key] = e; });
+    post.entries.forEach(function (e) { qm[e.key] = e; });
+    var keysAll = Object.keys(pm).concat(Object.keys(qm).filter(function (k) { return !pm[k]; }));
+    var rows = [];
+    keysAll.forEach(function (k) {
+      var a = pm[k], b = qm[k];
+      var base = a || b;
+      var change = [];
+      if (a && !b) change.push("Entry missing from post-CAPE file");
+      if (!a && b) change.push("Entry only in post-CAPE file");
+      if (a && b) {
+        if (a.hasIeepa && !b.hasIeepa) change.push("IEEPA HTS rows no longer present");
+        else if (a.hasIeepa && b.hasIeepa && Math.abs(a.ieepa - b.ieepa) > 0.004) change.push("IEEPA duty changed");
+        var sa = a.statusText || "", sb = b.statusText || "";
+        if (sa !== sb) change.push("Liquidation status " + (sa || "(blank)") + " → " + (sb || "(blank)"));
+        if (a.liqDate !== b.liqDate) change.push("Liquidation date " + (isoDate(a.liqDate) || "(blank)") + " → " + (isoDate(b.liqDate) || "(blank)"));
+      }
+      rows.push({ key: k, display: base.display, importer: (base.importers || []).join(", "), filer: (base.filers || []).join(", ") || base.key.slice(0, 3),
+        preIeepa: a ? a.ieepa : null, postIeepa: b ? b.ieepa : null, preStatus: a ? a.statusText : "", postStatus: b ? b.statusText : "",
+        bucket: a ? a.bucket : "", changes: change, changed: change.length > 0 });
+    });
+    var groups = {};
+    rows.forEach(function (r) {
+      var g = r.importer || "(no importer number)";
+      groups[g] = groups[g] || { importer: g, entries: 0, preIeepa: 0, postIeepa: 0, vanished: 0 };
+      groups[g].entries++; groups[g].preIeepa += r.preIeepa || 0; groups[g].postIeepa += r.postIeepa || 0;
+      if (r.changes.indexOf("IEEPA HTS rows no longer present") >= 0) groups[g].vanished++;
+    });
+    return { rows: rows, groups: Object.keys(groups).map(function (g) { return groups[g]; }), changed: rows.filter(function (r) { return r.changed; }).length };
+  }
+
+  /* ---------------- CSV output ---------------- */
+  function csvCell(v) {
+    if (v === null || v === undefined) v = "";
+    var s = String(v);
+    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function toCSV(rows) { return rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n") + "\r\n"; }
+  function money(n) { return (Math.round((n || 0) * 100) / 100).toFixed(2); }
+
+  function triageCSV(result) {
+    var out = [["# " + DISCLAIMER], ["# As-of date", isoDate(result.asOf), "CAPE window (days)", result.capeDays, "Protest window (days)", result.protestDays],
+      ["Entry Number", "Importer Number", "Entry Type", "Entry Date", "Liquidation Date", "Liquidation Status", "Days Since Liquidation", "Window", "CAPE Window Ends", "Protest Window Ends", "IEEPA Duty (9903.01/9903.02)", "Section 122 Duty (9903.03)", "Section 301 Duty (9903.88)", "Other Ch. 99 Duty", "Flags"]];
+    result.entries.forEach(function (e) {
+      out.push([e.display, e.importers.join("; "), e.types.join("; "), isoDate(e.entryDate), isoDate(e.liqDate), e.statusText, e.daysSince === null ? "" : e.daysSince, BUCKETS[e.bucket].label,
+        e.capeDeadline ? isoDate(e.capeDeadline) : "", e.protestDeadline ? isoDate(e.protestDeadline) : "", money(e.ieepa), money(e.s122), money(e.s301), money(e.ch99other), e.flags.map(function (f) { return f.type + ": " + f.text; }).join(" | ")]);
+    });
+    return toCSV(out);
+  }
+  function diffCSV(diff) {
+    var out = [["# " + DISCLAIMER], ["Entry Number", "Importer Number", "Filer Code", "Pre-CAPE IEEPA Duty", "Post-CAPE IEEPA Duty", "Pre-CAPE Liquidation Status", "Post-CAPE Liquidation Status", "Pre-CAPE Window", "Changes"]];
+    diff.rows.forEach(function (r) { out.push([r.display, r.importer, r.filer, r.preIeepa === null ? "" : money(r.preIeepa), r.postIeepa === null ? "" : money(r.postIeepa), r.preStatus, r.postStatus, r.bucket ? BUCKETS[r.bucket].label : "", r.changes.join(" | ")]); });
+    return toCSV(out);
+  }
+
+  window.TARIFF = { parseCSV: parseCSV, findHeaderRow: findHeaderRow, autoMap: autoMap, analyze: analyze, FIELDS: FIELDS, BUCKETS: BUCKETS,
+    capeBatches: capeBatches, capeCandidates: capeCandidates, diffSnapshots: diffSnapshots, triageCSV: triageCSV, diffCSV: diffCSV, toCSV: toCSV,
+    parseDate: parseDate, isoDate: isoDate, normEntry: normEntry, htsClass: htsClass, DISCLAIMER: DISCLAIMER };
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  var T = window.TARIFF;
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { if (k === "class") e.className = attrs[k]; else e.setAttribute(k, attrs[k]); });
+    if (text !== undefined && text !== null) e.textContent = String(text);
+    return e;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  var usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  function fmtMoney(n) { return usd.format(n || 0); }
+  function todayISO() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
+  var S = { text: null, name: "", parsed: null, headerIdx: -1, map: null, result: null, filter: "all", preText: null, postText: null, diff: null, sampleLoaded: false };
+
+  $("as-of").value = todayISO();
+
+  function settings() {
+    var asOf = T.parseDate($("as-of").value) ; if (asOf === null) asOf = T.parseDate(todayISO());
+    var c = parseInt($("cape-days").value, 10); if (!(c >= 1)) c = 80;
+    var p = parseInt($("protest-days").value, 10); if (!(p >= 1)) p = 180;
+    if (p < c) p = c;
+    return { asOf: asOf, capeDays: c, protestDays: p };
+  }
+
+  function readFile(file, cb) {
+    var fr = new FileReader();
+    fr.onload = function () { cb(String(fr.result || "")); };
+    fr.onerror = function () { cb(null); };
+    fr.readAsText(file);
+  }
+
+  function loadText(text, name) {
+    if (text === null) { setStatus("data-status", "The file could not be read.", "err"); return; }
+    var parsed = T.parseCSV(text);
+    if (!parsed.rows.length) { setStatus("data-status", "The file is empty.", "err"); return; }
+    var hi = T.findHeaderRow(parsed.rows);
+    S.text = text; S.name = name; S.parsed = parsed;
+    if (hi < 0) {
+      // assume first row is header, open mapper
+      S.headerIdx = 0; S.map = T.autoMap(parsed.rows[0]);
+      renderSource(); buildMapper(); $("mapper").hidden = false;
+      setStatus("data-status", "Could not recognize the column headings. Match the columns below.", "warn");
+      return;
+    }
+    S.headerIdx = hi; S.map = T.autoMap(parsed.rows[hi]);
+    $("btn-remap").disabled = false;
+    renderSource();
+    if (S.map.entry < 0 || S.map.hts < 0) {
+      buildMapper(); $("mapper").hidden = false;
+      setStatus("data-status", "Entry summary number or HTS number column not found. Match the columns below.", "warn");
+      return;
+    }
+    $("mapper").hidden = true;
+    run();
+  }
+
+  function setStatus(id, msg, kind) {
+    var n = $(id); n.textContent = msg;
+    n.className = "status-line" + (kind ? " notice " + kind : "");
+  }
+
+  function renderSource() {
+    var ul = $("src-list"); clear(ul);
+    if (!S.parsed) return;
+    var li = el("li");
+    li.appendChild(el("span", { "class": "nm" }, S.name));
+    li.appendChild(el("span", { "class": "meta" }, (S.parsed.rows.length - S.headerIdx - 1) + " data rows · " + ({ ",": "comma", ";": "semicolon", "\t": "tab", "|": "pipe" }[S.parsed.delimiter]) + "-delimited · headings on row " + (S.headerIdx + 1)));
+    ul.appendChild(li);
+    $("btn-clear").disabled = false;
+  }
+
+  function buildMapper() {
+    var g = $("mapper-grid"); clear(g);
+    var headers = S.parsed.rows[S.headerIdx];
+    T.FIELDS.forEach(function (f) {
+      var wrap = el("div", { "class": "field" });
+      var id = "map-" + f.key;
+      wrap.appendChild(el("label", { "for": id }, f.label + (f.required ? " *" : "")));
+      var sel = el("select", { id: id });
+      sel.appendChild(el("option", { value: "-1" }, "— not in file —"));
+      headers.forEach(function (h, i) { sel.appendChild(el("option", { value: String(i) }, (h || "(column " + (i + 1) + ")") )); });
+      sel.value = String(S.map[f.key]);
+      wrap.appendChild(sel); g.appendChild(wrap);
+    });
+  }
+
+  function run() {
+    S.result = T.analyze(S.parsed, S.headerIdx, S.map, settings());
+    var s = S.result.summary;
+    var mapped = T.FIELDS.filter(function (f) { return S.map[f.key] >= 0; }).map(function (f) { return f.label; });
+    setStatus("data-status", "Analyzed " + s.entries + " entries (" + s.lineCount + " tariff lines). Columns used: " + mapped.join(", ") + "." + (s.duplicateRows ? " " + s.duplicateRows + " duplicate row(s) counted once." : ""));
+    ["results", "flags", "export"].forEach(function (id) { $(id).hidden = false; });
+    renderResults(); renderFlags(); renderHero();
+    $("btn-triage-csv").disabled = !$("review-ack").checked;
+    $("btn-print").disabled = false;
+    $("btn-cape").disabled = !$("review-ack").checked;
+    if (!S.preText) S.preText = S.text;
+  }
+
+  var ORDER = ["unliquidated", "urgent", "protest", "expired", "unknown", "noieepa"];
+  function badge(bucket) { var b = T.BUCKETS[bucket]; return el("span", { "class": "badge b-" + b.tone }, b.short); }
+
+  function renderResults() {
+    var r = S.result, s = r.summary;
+    $("results-sub").textContent = "As of " + T.isoDate(r.asOf) + " · CAPE window " + r.capeDays + " days · protest window " + r.protestDays + " days · " + s.entries + " entries.";
+    var k = $("kpis"); clear(k);
+    [["IEEPA duty in file", fmtMoney(s.ieepaDuty), s.ieepaEntries + " entries with IEEPA HTS lines", ""],
+     ["Unliquidated", s.buckets.unliquidated, fmtMoney(s.bucketDuty.unliquidated) + " IEEPA duty", "k-urgent"],
+     ["Within CAPE window", s.buckets.urgent, fmtMoney(s.bucketDuty.urgent) + " IEEPA duty", "k-urgent"],
+     ["Protest window", s.buckets.protest, fmtMoney(s.bucketDuty.protest) + " IEEPA duty", "k-protest"],
+     ["Past protest window", s.buckets.expired, fmtMoney(s.bucketDuty.expired) + " IEEPA duty", "k-expired"],
+     ["Entries with flags", s.flagged, s.highFlags + " high-severity flag(s)", "k-flag"]
+    ].forEach(function (x) {
+      var d = el("div", { "class": "kpi " + x[3] });
+      d.appendChild(el("div", { "class": "k" }, x[0])); d.appendChild(el("div", { "class": "v" }, x[1])); d.appendChild(el("div", { "class": "s" }, x[2]));
+      k.appendChild(d);
+    });
+    var chips = $("bucket-chips"); clear(chips);
+    [["all", "All entries"]].concat(ORDER.map(function (b) { return [b, T.BUCKETS[b].short + " (" + s.buckets[b] + ")"]; })).forEach(function (c) {
+      var b = el("button", { type: "button", "class": "chip", "aria-pressed": S.filter === c[0] ? "true" : "false", "data-bucket": c[0] }, c[1]);
+      b.addEventListener("click", function () { S.filter = c[0]; renderResults(); });
+      chips.appendChild(b);
+    });
+    renderTable();
+
+    var gb = $("group-body"); clear(gb);
+    var t = s.totals;
+    [["IEEPA", "9903.01 / 9903.02", "IEEPA duty lines", t.ieepa], ["Section 122", "9903.03", "Non-IEEPA Chapter 99", t.s122], ["Section 301", "9903.88", "Non-IEEPA Chapter 99", t.s301],
+     ["Other Chapter 99", "99xx (other)", "Review", t.ch99other], ["Commodity lines", "Chapters 01–97", "Regular duty", t.commodity]].forEach(function (g) {
+      var tr = el("tr");
+      [["Group", g[0], "c-state"], ["HTS prefix", g[1], ""], ["Treated as", g[2], ""], ["Duty in file", fmtMoney(g[3]), "n"]].forEach(function (c) { var td = el("td", { "data-label": c[0], "class": (c[2] + (c[0] === "Group" ? " st-name" : "")).trim() }, c[1]); tr.appendChild(td); });
+      gb.appendChild(tr);
+    });
+
+    var ri = $("row-issues"); clear(ri);
+    if (r.issues.length) {
+      var d = el("details"); d.appendChild(el("summary", null, r.issues.length + " row note(s)"));
+      var ul = el("ul"); r.issues.forEach(function (x) { ul.appendChild(el("li", null, x.text)); }); d.appendChild(ul); ri.appendChild(d);
+    }
+  }
+
+  function renderTable() {
+    var r = S.result, q = $("entry-search").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    var tb = $("entry-body"); clear(tb);
+    var shown = r.entries.filter(function (e) {
+      if (S.filter !== "all" && e.bucket !== S.filter) return false;
+      if (q && e.key.indexOf(q) < 0 && !e.importers.some(function (n) { return n.indexOf(q) >= 0; })) return false;
+      return true;
+    });
+    shown.forEach(function (e) {
+      var tr = el("tr");
+      var td0 = el("td", { "data-label": "Entry", "class": "c-state" }); td0.appendChild(el("span", { "class": "mono-cell st-name" }, e.display));
+      if (e.types.length) td0.appendChild(el("span", { "class": "st-code" }, "type " + e.types.join("/")));
+      tr.appendChild(td0);
+      tr.appendChild(el("td", { "data-label": "Importer no.", "class": "mono-cell" }, e.importers.join(", ") || "—"));
+      tr.appendChild(el("td", { "data-label": "Liquidation" }, (T.isoDate(e.liqDate) || "—") + (e.statusText ? " · " + e.statusText : "")));
+      tr.appendChild(el("td", { "data-label": "Days since", "class": "n" }, e.daysSince === null ? "—" : e.daysSince));
+      var tdw = el("td", { "data-label": "Window", "class": "c-status" }); tdw.appendChild(badge(e.bucket));
+      if (e.capeDeadline && e.bucket === "urgent") tdw.appendChild(el("span", { "class": "rule-txt" }, "CAPE window ends " + T.isoDate(e.capeDeadline)));
+      if (e.protestDeadline && e.bucket === "protest") tdw.appendChild(el("span", { "class": "rule-txt" }, "Protest window ends " + T.isoDate(e.protestDeadline)));
+      tr.appendChild(tdw);
+      tr.appendChild(el("td", { "data-label": "IEEPA duty", "class": "n" }, fmtMoney(e.ieepa)));
+      tr.appendChild(el("td", { "data-label": "Other Ch. 99 duty", "class": "n" }, fmtMoney(e.nonIeepaCh99)));
+      var tdf = el("td", { "data-label": "Flags" });
+      if (e.flags.length) { var ul = el("ul", { "class": "entry-flags" }); e.flags.forEach(function (f) { ul.appendChild(el("li", null, f.type)); }); tdf.appendChild(ul); }
+      else tdf.textContent = "—";
+      tr.appendChild(tdf);
+      tb.appendChild(tr);
+    });
+    if (!shown.length) { var tr0 = el("tr"); var td = el("td", { colspan: "8", "class": "empty-cell" }, "No entries match this filter."); tr0.appendChild(td); tb.appendChild(tr0); }
+    $("table-status").textContent = "Showing " + shown.length + " of " + r.entries.length + " entries.";
+  }
+
+  function renderFlags() {
+    var r = S.result, ul = $("flag-list"); clear(ul);
+    var items = [];
+    r.entries.forEach(function (e) { e.flags.forEach(function (f) { items.push({ e: e, f: f }); }); });
+    var expected = $("ior-expected").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (expected) {
+      var base = expected.length === 11 ? expected.slice(0, 9) : expected;
+      var N = function (n) { return String(n).toUpperCase().replace(/[^A-Z0-9]/g, ""); };
+      var B = function (n) { var x = N(n); return /^[0-9]{9}[A-Z0-9]{2}$/.test(x) ? x.slice(0, 9) : x; };
+      var exp = N(expected); base = exp.length === 11 ? exp.slice(0, 9) : exp;
+      var mism = r.entries.filter(function (e) { return e.importers.length && !e.importers.some(function (n) { return N(n) === exp || (exp.length === 9 && B(n) === base); }); });
+      var suffixOnly = exp.length === 9 ? r.entries.filter(function (e) { return e.importers.some(function (n) { return N(n) !== exp && B(n) === base; }); }) : [];
+      if (mism.length) items.unshift({ e: null, f: { sev: "medium", type: "Importer number differs from yours", text: mism.length + " entr" + (mism.length === 1 ? "y has" : "ies have") + " an importer number that does not match " + expected + ": " + mism.slice(0, 8).map(function (e) { return e.display; }).join(", ") + (mism.length > 8 ? "…" : "") + "." } });
+      if (suffixOnly.length && expected.length === 9) items.unshift({ e: null, f: { sev: "low", type: "Suffix on importer number", text: suffixOnly.length + " entr" + (suffixOnly.length === 1 ? "y shows" : "ies show") + " your importer number with a suffix: " + suffixOnly.slice(0, 8).map(function (e) { return e.display; }).join(", ") + "." } });
+    }
+    if (r.summary.distinctImporterBases > 1) items.unshift({ e: null, f: { sev: "low", type: "Multiple importer numbers", text: "This file contains " + r.summary.distinctImporterBases + " different importer numbers (ignoring suffixes). CAPE checks that the importer account matches the entry." } });
+    var rank = { high: 0, medium: 1, low: 2 };
+    items.sort(function (a, b) { return rank[a.f.sev] - rank[b.f.sev]; });
+    if (!items.length) { ul.appendChild(el("li", { "class": "flag-empty ok" }, "No pre-flight flags for this file.")); }
+    items.forEach(function (it) {
+      var li = el("li", { "class": "flag sev-" + it.f.sev });
+      var h = el("div", { "class": "flag-head" });
+      h.appendChild(el("span", { "class": "sev" }, it.f.sev));
+      h.appendChild(el("span", { "class": "flag-type" }, it.f.type));
+      if (it.e) h.appendChild(el("span", { "class": "flag-meta" }, it.e.display));
+      li.appendChild(h); li.appendChild(el("p", null, it.f.text));
+      ul.appendChild(li);
+    });
+    var ib = $("importer-body"); clear(ib);
+    if (!r.summary.importerNumbers.length) { var tr = el("tr"); tr.appendChild(el("td", { colspan: "3" }, "No importer number column was mapped.")); ib.appendChild(tr); }
+    r.summary.importerNumbers.forEach(function (x, i) {
+      var tr = el("tr");
+      tr.appendChild(el("td", { "data-label": "Importer number", "class": "mono-cell c-state" }, x.number));
+      tr.appendChild(el("td", { "data-label": "Entries", "class": "n" }, x.entries));
+      tr.appendChild(el("td", { "data-label": "Note" }, i === 0 ? "Most common in file" : "Differs from most common"));
+      ib.appendChild(tr);
+    });
+  }
+
+  function renderHero() {
+    var s = S.result.summary;
+    $("hero-amt").textContent = fmtMoney(s.ieepaDuty);
+    var ul = $("hero-rows"); clear(ul);
+    [["unliquidated", "#1F5E45"], ["urgent", "#2F7A5B"], ["protest", "#C08A1E"], ["expired", "#8E2F2A"], ["unknown", "#6B5AA6"], ["noieepa", "#8C8F9C"]].forEach(function (b) {
+      var li = el("li");
+      var n = el("span"); n.appendChild(el("span", { "class": "dot", style: "background:" + b[1], "aria-hidden": "true" })); n.appendChild(document.createTextNode(T.BUCKETS[b[0]].label));
+      li.appendChild(n);
+      li.appendChild(el("span", { "class": "c" }, s.buckets[b[0]] + (s.buckets[b[0]] === 1 ? " entry" : " entries")));
+      li.appendChild(el("span", { "class": "n" }, fmtMoney(s.bucketDuty[b[0]])));
+      ul.appendChild(li);
+    });
+    $("ledger-cap").textContent = (S.sampleLoaded && /sample/i.test(S.name) ? "Sample file (fictional data). " : "") + "As of " + T.isoDate(S.result.asOf) + ". Windows are informational and can be edited.";
+  }
+
+  /* ---------- downloads ---------- */
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type || "text/csv;charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  /* ---------- decoder ---------- */
+  var CODES = [
+    ["CSV content is empty or missing the header", "The file needs the Entry Number header and at least one entry number.", "File", "QRG June 2026"],
+    ["Not a CSV file", "The file format must be CSV (Comma delimited).", "File", "QRG June 2026"],
+    ["The file size exceeds 1mb", "A CAPE upload file cannot be more than 1 MB. Split it into smaller files.", "File", "QRG June 2026"],
+    ["The file is deemed unsafe", "Re-save the file and try the upload again.", "File", "QRG June 2026"],
+    ["The file exceeds the maximum 10,000 allowed entry numbers per file", "Submit more than 10,000 entry numbers as multiple CSV uploads. This tool splits batches at 9,999.", "File", "QRG June 2026"],
+    ["Filer Code not matching", "For filer and organizational broker accounts, the first 3 characters of the entry number must match the filer code of the account.", "File", "QRG June 2026"],
+    ["Duplicate Entry", "The CSV file has duplicate entry numbers.", "File", "QRG June 2026"],
+    ["Not 11 characters long", "The entry number must be 11 characters without dashes.", "File", "QRG June 2026"],
+    ["Account Mismatch", "The importer of record number of the importer account must match the importer of record number on the entry summary.", "File", "QRG June 2026"],
+    ["Entry Summary Not Found or Archived in ACE", "The entry summary must exist in ACE.", "File / entry", "QRG June 2026"],
+    ["ENTRY ON DRAWBACK", "The entry cannot be on a drawback entry.", "Entry", "QRG June 2026"],
+    ["ENTRY SUMMARY IS CANCELLED/REJECTED", "The entry summary status must be Accepted.", "Entry", "QRG June 2026"],
+    ["ENTRY SUMMARY IS IN FINAL LIQUIDATION STATUS", "The entry summary was liquidated or reliquidated more than 80 days ago.", "Entry", "QRG June 2026"],
+    ["ENTRY SUMMARY IS IN TRADE CONTROL", "Control status for the entry summary must be with CBP.", "Entry", "QRG June 2026"],
+    ["ENTRY SUMMARY IS SUBJECT TO COURT INJUNCTION", "The entry summary cannot be flagged for injunction.", "Entry", "QRG June 2026"],
+    ["ENTRY SUMMARY PENDING LIQUIDATION OR NOT LIQUIDATED AND HAS SUSPENSION RECORD", "The entry summary has a liquidation status of Pending or Not Liquidated and has a suspension record.", "Entry", "QRG June 2026"],
+    ["ENTRY SUMMARY UNDER REVIEW", "The entry cannot be in adjusted status.", "Entry", "QRG June 2026"],
+    ["ENTRY TYPE NOT ALLOWED", "Entry type cannot be TIB (23), duty deferral (08), reconciliation (09), or drawback (47).", "Entry", "QRG June 2026"],
+    ["VALUE NOT ALLOWED ON HTS", "A goods value amount greater than $0.00 on any Chapter 99 HTS code is not permitted.", "Entry", "QRG June 2026"],
+    ["NO IEEPA HTS ON ENTRY", "The entry must have at least one IEEPA HTS.", "Entry", "QRG June 2026"],
+    ["PROTEST ON ENTRY", "The entry cannot be on an open or suspended protest, and cannot be in Denied status if the AFR box is checked.", "Entry", "QRG June 2026"],
+    ["STATEMENT PROCESSING NOT COMPLETE", "The entry cannot be on a statement that is authorized for payment but the payment has not yet processed.", "Entry", "QRG June 2026"],
+    ["HTS RELATIONSHIP MISMATCH", "An HTS code designated as an add/replace/derived HTS code exists on the entry, but the corresponding HTS code has not been provided.", "Entry", "QRG June 2026"],
+    ["UNABLE TO CALCULATE DUTY-'X' DUTY COMP CODE", "There is a duty computation code that could not be calculated. CSMS #70729566 (Dec 21, 2026) says this validation was removed and entries that previously triggered it will now be accepted; entries that previously triggered it should be resubmitted on a new CAPE declaration.", "Entry", "QRG June 2026 · removed per CSMS #70729566", "removed"],
+    ["PSC PAYMENT PROCESSING NOT COMPLETE", "A post-summary correction (PSC) was submitted for the entry summary and the payment for that PSC has not yet been applied. Once the payment is applied, a new CAPE declaration can be resubmitted successfully.", "Entry", "Added by CSMS #70729566 (Dec 21, 2026)", "added"],
+    ["UNEXPECTED ERROR-TRY AGAIN", "Re-upload the file to try again.", "Entry", "QRG June 2026"],
+    ["SPI OR ADDITIONAL HTS REQUIRED", "Either a Special Program Indicator (SPI) code or an additional HTS code is required on at least one line of the entry summary.", "Entry", "QRG June 2026"],
+    ["INVALID HTS", "The line action date is not within the begin date and end date of at least one HTS code on the entry.", "Entry", "QRG June 2026"],
+    ["RECON ALREADY FILED FOR ENTRY SUMMARY", "The entry has a reconciliation entry on file and is currently not allowed for CAPE processing.", "Entry", "QRG June 2026"]
+  ];
+  function renderDecoder() {
+    var q = $("decoder-search").value.trim().toLowerCase();
+    var ul = $("decoder-list"); clear(ul);
+    var hits = CODES.filter(function (c) { return !q || (c[0] + " " + c[1] + " " + c[2]).toLowerCase().indexOf(q) >= 0; });
+    hits.forEach(function (c) {
+      var li = el("li");
+      var h = el("h3", null, c[0]);
+      if (c[4]) h.appendChild(el("span", { "class": "tag " + c[4] }, c[4] === "removed" ? "Validation removed" : "New"));
+      li.appendChild(h); li.appendChild(el("p", null, c[1])); li.appendChild(el("p", { "class": "src" }, c[2] + " validation · " + c[3]));
+      ul.appendChild(li);
+    });
+    if (!hits.length) ul.appendChild(el("li", null, "No messages match that search."));
+    $("decoder-status").textContent = hits.length + " of " + CODES.length + " messages shown.";
+  }
+
+  /* ---------- diff ---------- */
+  function analyzeText(text) {
+    var parsed = T.parseCSV(text);
+    var hi = T.findHeaderRow(parsed.rows); if (hi < 0) hi = 0;
+    var map = T.autoMap(parsed.rows[hi]);
+    if (map.entry < 0 || map.hts < 0) return null;
+    return T.analyze(parsed, hi, map, settings());
+  }
+  function runDiff() {
+    var preT = S.preText || S.text;
+    if (!preT || !S.postText) { setStatus("diff-status", "Load both a pre-CAPE and a post-CAPE ES-003 CSV.", "warn"); return; }
+    var pre = analyzeText(preT), post = analyzeText(S.postText);
+    if (!pre || !post) { setStatus("diff-status", "One of the files does not have recognizable entry number and HTS columns.", "err"); return; }
+    S.diff = T.diffSnapshots(pre, post);
+    renderDiff();
+    setStatus("diff-status", "Compared " + S.diff.rows.length + " entries; " + S.diff.changed + " with changes.");
+    $("btn-diff-csv").disabled = false;
+  }
+  function renderDiff() {
+    if (!S.diff) return;
+    var gb = $("diff-groups-body"); clear(gb);
+    S.diff.groups.forEach(function (g) {
+      var tr = el("tr");
+      tr.appendChild(el("td", { "data-label": "Importer number", "class": "mono-cell c-state" }, g.importer));
+      tr.appendChild(el("td", { "data-label": "Entries", "class": "n" }, g.entries));
+      tr.appendChild(el("td", { "data-label": "Pre-CAPE IEEPA", "class": "n" }, fmtMoney(g.preIeepa)));
+      tr.appendChild(el("td", { "data-label": "Post-CAPE IEEPA", "class": "n" }, fmtMoney(g.postIeepa)));
+      tr.appendChild(el("td", { "data-label": "IEEPA rows gone", "class": "n" }, g.vanished));
+      gb.appendChild(tr);
+    });
+    var only = $("diff-changed-only").checked;
+    var tb = $("diff-body"); clear(tb);
+    S.diff.rows.filter(function (r) { return !only || r.changed; }).forEach(function (r) {
+      var tr = el("tr");
+      tr.appendChild(el("td", { "data-label": "Entry", "class": "mono-cell c-state st-name" }, r.display));
+      tr.appendChild(el("td", { "data-label": "Importer no.", "class": "mono-cell" }, r.importer || "—"));
+      tr.appendChild(el("td", { "data-label": "Pre IEEPA", "class": "n" }, r.preIeepa === null ? "—" : fmtMoney(r.preIeepa)));
+      tr.appendChild(el("td", { "data-label": "Post IEEPA", "class": "n" }, r.postIeepa === null ? "—" : fmtMoney(r.postIeepa)));
+      tr.appendChild(el("td", { "data-label": "Pre status" }, r.preStatus || "—"));
+      tr.appendChild(el("td", { "data-label": "Post status" }, r.postStatus || "—"));
+      tr.appendChild(el("td", { "data-label": "Changes" }, r.changes.join("; ") || "No change"));
+      tb.appendChild(tr);
+    });
+    $("diff-ledger-wrap").hidden = false;
+  }
+
+  /* ---------- sample loading ---------- */
+  function fetchSample(path, cb) {
+    fetch(path).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }).then(cb).catch(function () { cb(null); });
+  }
+  function loadSample() {
+    fetchSample("sample/sample-ace-es-003-pre-cape.csv", function (t) {
+      if (t === null) { setStatus("data-status", "The sample file could not be loaded. Download it and open it with Choose ES-003 CSV.", "err"); return; }
+      S.sampleLoaded = true; S.preText = null; loadText(t, "sample-ace-es-003-pre-cape.csv (fictional sample)");
+    });
+  }
+
+  /* ---------- events ---------- */
+  $("file-es").addEventListener("change", function (ev) { var f = ev.target.files[0]; if (f) { S.sampleLoaded = false; S.preText = null; readFile(f, function (t) { loadText(t, f.name); }); } });
+  var drop = $("drop");
+  ["dragenter", "dragover"].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add("drag"); }); });
+  ["dragleave", "drop"].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.remove("drag"); }); });
+  drop.addEventListener("drop", function (e) { var f = e.dataTransfer && e.dataTransfer.files[0]; if (f) { S.sampleLoaded = false; S.preText = null; readFile(f, function (t) { loadText(t, f.name); }); } });
+  $("btn-sample").addEventListener("click", loadSample);
+  $("btn-sample-hero").addEventListener("click", function () { loadSample(); setTimeout(function () { $("results").scrollIntoView(); $("results-h").setAttribute("tabindex", "-1"); $("results-h").focus({ preventScroll: true }); }, 350); });
+  $("btn-clear").addEventListener("click", function () {
+    S = { text: null, name: "", parsed: null, headerIdx: -1, map: null, result: null, filter: "all", preText: null, postText: S.postText, diff: null, sampleLoaded: false };
+    clear($("src-list")); $("btn-clear").disabled = true; $("btn-remap").disabled = true; $("mapper").hidden = true; $("file-es").value = "";
+    ["results", "flags", "export"].forEach(function (id) { $(id).hidden = true; });
+    setStatus("data-status", "No file loaded yet.");
+    $("hero-amt").textContent = "—";
+  });
+  $("btn-apply-map").addEventListener("click", function () {
+    T.FIELDS.forEach(function (f) { var s = $("map-" + f.key); if (s) S.map[f.key] = parseInt(s.value, 10); });
+    if (S.map.entry < 0 || S.map.hts < 0) { setStatus("data-status", "Choose both the entry summary number and HTS number columns.", "warn"); return; }
+    $("mapper").hidden = true; run();
+  });
+  ["as-of", "cape-days", "protest-days"].forEach(function (id) { $(id).addEventListener("change", function () { if (S.result) { S.result = T.analyze(S.parsed, S.headerIdx, S.map, settings()); renderResults(); renderFlags(); renderHero(); if (S.diff) runDiff(); } }); });
+  $("ior-expected").addEventListener("input", function () { if (S.result) renderFlags(); });
+  $("entry-search").addEventListener("input", function () { if (S.result) renderTable(); });
+  $("decoder-search").addEventListener("input", renderDecoder);
+  $("review-ack").addEventListener("change", function () { $("btn-triage-csv").disabled = !(S.result && this.checked); $("btn-cape").disabled = !(S.result && this.checked); });
+  $("btn-cape").disabled = true;
+  $("btn-triage-csv").addEventListener("click", function () { if (S.result && $("review-ack").checked) download("ieepa-cape-triage-" + T.isoDate(S.result.asOf) + ".csv", "\ufeff" + T.triageCSV(S.result)); });
+  $("btn-print").addEventListener("click", function () { window.print(); });
+  $("btn-cape").addEventListener("click", function () {
+    if (!S.result || !$("review-ack").checked) return;
+    var batches = T.capeBatches(S.result, 9999);
+    var ul = $("cape-list"); clear(ul);
+    if (!batches.length) { ul.appendChild(el("li", null, "No unliquidated or CAPE-window IEEPA entries with valid entry numbers.")); return; }
+    batches.forEach(function (b) {
+      var li = el("li"); li.appendChild(el("span", null, b.name + " · " + b.count + " entries"));
+      var btn = el("button", { type: "button", "class": "btn btn-small" }, "Download " + b.name);
+      btn.addEventListener("click", function () { download(b.name, b.csv); });
+      li.appendChild(btn); ul.appendChild(li);
+    });
+  });
+  $("file-pre").addEventListener("change", function (ev) { var f = ev.target.files[0]; if (f) readFile(f, function (t) { S.preText = t; $("pre-hint").textContent = "Using " + f.name + "."; }); });
+  $("file-post").addEventListener("change", function (ev) { var f = ev.target.files[0]; if (f) readFile(f, function (t) { S.postText = t; }); });
+  $("btn-sample-diff").addEventListener("click", function () {
+    fetchSample("sample/sample-ace-es-003-pre-cape.csv", function (a) {
+      fetchSample("sample/sample-ace-es-003-post-cape.csv", function (b) {
+        if (a === null || b === null) { setStatus("diff-status", "Sample files could not be loaded.", "err"); return; }
+        S.preText = a; S.postText = b; runDiff();
+      });
+    });
+  });
+  $("btn-diff").addEventListener("click", runDiff);
+  $("diff-changed-only").addEventListener("change", renderDiff);
+  $("btn-diff-csv").addEventListener("click", function () { if (S.diff) download("pre-post-cape-diff-ledger.csv", "\ufeff" + T.diffCSV(S.diff)); });
+  window.addEventListener("beforeunload", function (e) { if (S.result && !S.sampleLoaded) { e.preventDefault(); e.returnValue = ""; } });
+
+  $("btn-remap").addEventListener("click", function () { if (!S.parsed) return; buildMapper(); $("mapper").hidden = false; $("mapper").scrollIntoView({ block: "nearest" }); $("map-entry").focus(); });
+  renderDecoder();
+  window.TARIFF_UI = { state: function () { return S; } };
+})();
+</script>
+</body>
+</html>
